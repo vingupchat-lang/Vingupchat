@@ -1,0 +1,290 @@
+[
+ {
+  "id": "sunrise-lofi",
+  "title": "Sunrise Lofi",
+  "artist": "Vingup Originals",
+  "genre": "Lofi Chill",
+  "mood": "Chill",
+  "duration": 25,
+  "url": "music/sunrise-lofi.mp3"
+ },
+ {
+  "id": "city-lights",
+  "title": "City Lights",
+  "artist": "Vingup Originals",
+  "genre": "House",
+  "mood": "Energetic",
+  "duration": 31,
+  "url": "music/city-lights.mp3"
+ },
+ {
+  "id": "calm-waters",
+  "title": "Calm Waters",
+  "artist": "Vingup Originals",
+  "genre": "Ambient",
+  "mood": "Calm",
+  "duration": 32,
+  "url": "music/calm-waters.mp3"
+ },
+ {
+  "id": "desi-groove",
+  "title": "Desi Groove",
+  "artist": "Vingup Originals",
+  "genre": "Regional",
+  "mood": "Festive",
+  "duration": 30,
+  "url": "music/desi-groove.mp3"
+ },
+ {
+  "id": "happy-steps",
+  "title": "Happy Steps",
+  "artist": "Vingup Originals",
+  "genre": "Pop Acoustic",
+  "mood": "Happy",
+  "duration": 30,
+  "url": "music/happy-steps.mp3"
+ },
+ {
+  "id": "midnight-drive",
+  "title": "Midnight Drive",
+  "artist": "Vingup Originals",
+  "genre": "Synthwave",
+  "mood": "Cool",
+  "duration": 29,
+  "url": "music/midnight-drive.mp3"
+ },
+ {
+  "id": "soft-piano-day",
+  "title": "Soft Piano Day",
+  "artist": "Vingup Originals",
+  "genre": "Piano",
+  "mood": "Calm",
+  "duration": 27,
+  "url": "music/soft-piano-day.mp3"
+ },
+ {
+  "id": "festival-beat",
+  "title": "Festival Beat",
+  "artist": "Vingup Originals",
+  "genre": "Dance",
+  "mood": "Energetic",
+  "duration": 30,
+  "url": "music/festival-beat.mp3"
+ },
+ {
+  "id": "morning-chai",
+  "title": "Morning Chai",
+  "artist": "Vingup Originals",
+  "genre": "Bossa Nova",
+  "mood": "Relaxed",
+  "duration": 30,
+  "url": "music/morning-chai.mp3"
+ },
+ {
+  "id": "neon-rain",
+  "title": "Neon Rain",
+  "artist": "Vingup Originals",
+  "genre": "Trap",
+  "mood": "Cool",
+  "duration": 31,
+  "url": "music/neon-rain.mp3"
+ },
+ {
+  "id": "island-breeze",
+  "title": "Island Breeze",
+  "artist": "Vingup Originals",
+  "genre": "Reggae",
+  "mood": "Happy",
+  "duration": 29,
+  "url": "music/island-breeze.mp3"
+ },
+ {
+  "id": "open-road",
+  "title": "Open Road",
+  "artist": "Vingup Originals",
+  "genre": "Rock",
+  "mood": "Energetic",
+  "duration": 31,
+  "url": "music/open-road.mp3"
+ },
+ {
+  "id": "dhol-dhamaka",
+  "title": "Dhol Dhamaka",
+  "artist": "Vingup Originals",
+  "genre": "Regional",
+  "mood": "Festive",
+  "duration": 31,
+  "url": "music/dhol-dhamaka.mp3"
+ },
+ {
+  "id": "blue-hour-jazz",
+  "title": "Blue Hour Jazz",
+  "artist": "Vingup Originals",
+  "genre": "Jazz",
+  "mood": "Chill",
+  "duration": 30,
+  "url": "music/blue-hour-jazz.mp3"
+ },
+ {
+  "id": "pixel-quest",
+  "title": "Pixel Quest",
+  "artist": "Vingup Originals",
+  "genre": "Chiptune",
+  "mood": "Playful",
+  "duration": 29,
+  "url": "music/pixel-quest.mp3"
+ },
+ {
+  "id": "skyline-epic",
+  "title": "Skyline Epic",
+  "artist": "Vingup Originals",
+  "genre": "Cinematic",
+  "mood": "Epic",
+  "duration": 30,
+  "url": "music/skyline-epic.mp3"
+ },
+ {
+  "id": "lagos-nights",
+  "title": "Lagos Nights",
+  "artist": "Vingup Originals",
+  "genre": "Afrobeat",
+  "mood": "Groovy",
+  "duration": 31,
+  "url": "music/lagos-nights.mp3"
+ },
+ {
+  "id": "jungle-bounce",
+  "title": "Jungle Bounce",
+  "artist": "Vingup Originals",
+  "genre": "Playful",
+  "mood": "Playful",
+  "duration": 29,
+  "url": "music/jungle-bounce.mp3"
+ },
+ {
+  "id": "morning-bhajan",
+  "title": "Morning Bhajan",
+  "artist": "Vingup Originals",
+  "genre": "Devotional",
+  "mood": "Peaceful",
+  "duration": 30,
+  "url": "music/morning-bhajan.mp3"
+ },
+ {
+  "id": "rainy-window",
+  "title": "Rainy Window",
+  "artist": "Vingup Originals",
+  "genre": "Ambient",
+  "mood": "Calm",
+  "duration": 31,
+  "url": "music/rainy-window.mp3"
+ },
+ {
+  "id": "gym-hero",
+  "title": "Gym Hero",
+  "artist": "Vingup Originals",
+  "genre": "Workout",
+  "mood": "Energetic",
+  "duration": 30,
+  "url": "music/gym-hero.mp3"
+ },
+ {
+  "id": "golden-hour",
+  "title": "Golden Hour",
+  "artist": "Vingup Originals",
+  "genre": "Lofi Chill",
+  "mood": "Chill",
+  "duration": 29,
+  "url": "music/golden-hour.mp3"
+ },
+ {
+  "id": "weekend-vibes",
+  "title": "Weekend Vibes",
+  "artist": "Vingup Originals",
+  "genre": "Pop Acoustic",
+  "mood": "Happy",
+  "duration": 30,
+  "url": "music/weekend-vibes.mp3"
+ },
+ {
+  "id": "starlit-piano",
+  "title": "Starlit Piano",
+  "artist": "Vingup Originals",
+  "genre": "Piano",
+  "mood": "Emotional",
+  "duration": 30,
+  "url": "music/starlit-piano.mp3"
+ },
+ {
+  "id": "cyber-pulse",
+  "title": "Cyber Pulse",
+  "artist": "Vingup Originals",
+  "genre": "Synthwave",
+  "mood": "Cool",
+  "duration": 30,
+  "url": "music/cyber-pulse.mp3"
+ },
+ {
+  "id": "monsoon-mood",
+  "title": "Monsoon Mood",
+  "artist": "Vingup Originals",
+  "genre": "Ambient",
+  "mood": "Calm",
+  "duration": 29,
+  "url": "music/monsoon-mood.mp3"
+ },
+ {
+  "id": "dance-floor",
+  "title": "Dance Floor",
+  "artist": "Vingup Originals",
+  "genre": "House",
+  "mood": "Energetic",
+  "duration": 31,
+  "url": "music/dance-floor.mp3"
+ },
+ {
+  "id": "wedding-dhol",
+  "title": "Wedding Dhol",
+  "artist": "Vingup Originals",
+  "genre": "Regional",
+  "mood": "Festive",
+  "duration": 29,
+  "url": "music/wedding-dhol.mp3"
+ },
+ {
+  "id": "tea-garden",
+  "title": "Tea Garden",
+  "artist": "Vingup Originals",
+  "genre": "Bossa Nova",
+  "mood": "Peaceful",
+  "duration": 32,
+  "url": "music/tea-garden.mp3"
+ },
+ {
+  "id": "victory-lap",
+  "title": "Victory Lap",
+  "artist": "Vingup Originals",
+  "genre": "Dance",
+  "mood": "Energetic",
+  "duration": 30,
+  "url": "music/victory-lap.mp3"
+ },
+ {
+  "id": "road-trip-pop",
+  "title": "Road Trip Pop",
+  "artist": "Vingup Originals",
+  "genre": "Pop Acoustic",
+  "mood": "Happy",
+  "duration": 31,
+  "url": "music/road-trip-pop.mp3"
+ },
+ {
+  "id": "midnight-jazz-cafe",
+  "title": "Midnight Jazz Cafe",
+  "artist": "Vingup Originals",
+  "genre": "Jazz",
+  "mood": "Chill",
+  "duration": 30,
+  "url": "music/midnight-jazz-cafe.mp3"
+ }
+]

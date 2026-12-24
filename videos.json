@@ -1,0 +1,29 @@
+[
+  {
+    "file": "REPLACE-nature-01.mp4",
+    "curator": "nature",
+    "caption": "Morning mist over the hills. Slow down and breathe.",
+    "hashtags": ["nature", "sunrise", "calm"],
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/video/PASTE-THE-VIDEO-PAGE-LINK/",
+    "credit": "Creator name via Pexels"
+  },
+  {
+    "file": "REPLACE-tech-01.mp4",
+    "curator": "tech",
+    "caption": "A tiny robot arm that sorts coins. Would you build one?",
+    "hashtags": ["tech", "robotics", "diy"],
+    "license": "Pixabay Content License",
+    "license_url": "https://pixabay.com/videos/PASTE-THE-VIDEO-PAGE-LINK/",
+    "credit": "Creator name via Pixabay"
+  },
+  {
+    "file": "REPLACE-aiart-01.mp4",
+    "curator": "aiart",
+    "caption": "Neon city dreamed by an AI. What should we generate next?",
+    "hashtags": ["aiart", "neon", "cyberpunk"],
+    "license": "AI-generated (tool terms checked)",
+    "license_url": "https://PASTE-THE-LINK-TO-THE-TOOL-TERMS-YOU-CHECKED",
+    "credit": "Made with the Vingup team"
+  }
+]

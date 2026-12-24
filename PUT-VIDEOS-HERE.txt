@@ -1,0 +1,1 @@
+Put your downloaded or own MP4 videos in this folder (vertical, under 50 MB). Then list them in seed/videos.json.

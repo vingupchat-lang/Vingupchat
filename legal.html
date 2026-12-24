@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vingup Chat: policies</title><meta name="robots" content="index,follow">
+<style>body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#0c0618;color:#f3eefe}main{max-width:720px;margin:0 auto;padding:24px 18px 60px}a{color:#c4a8ff}nav{display:flex;flex-wrap:wrap;gap:10px 16px;margin:0 0 22px;font-size:14px}h1{font-size:26px;margin:0 0 14px}pre{white-space:pre-wrap;font:inherit}.muted{color:#a99bc7}</style></head>
+<body><main><nav id="nav"></nav><h1 id="t">Loading…</h1><pre id="b"></pre><p class="muted" id="m"></p></main>
+<script src="config.js"></script>
+<script>
+const DOCS=[['terms','Terms of Service'],['privacy','Privacy Policy'],['guidelines','Community Guidelines'],['copyright','Copyright and Takedown'],['contact','Contact and Grievance Officer']];
+const C=window.VINGUP_CONFIG||{};const q=new URLSearchParams(location.search).get('doc');const slug=DOCS.some(d=>d[0]===q)?q:'privacy';
+document.getElementById('nav').innerHTML=DOCS.map(d=>`<a href="?doc=${d[0]}">${d[1]}</a>`).join('');
+(async()=>{const t=document.getElementById('t'),b=document.getElementById('b');
+  try{if(!C.SUPABASE_URL)throw 0;const r=await fetch(C.SUPABASE_URL+'/rest/v1/legal_docs?slug=eq.'+slug+'&select=title,body',{headers:{apikey:C.SUPABASE_ANON_KEY,Authorization:'Bearer '+C.SUPABASE_ANON_KEY}});const j=await r.json();const d=j&&j[0];
+    t.textContent=d?d.title:DOCS.find(x=>x[0]===slug)[1];b.textContent=d&&d.body&&d.body.trim()?d.body:'This document has not been published yet.'}
+  catch(e){t.textContent=DOCS.find(x=>x[0]===slug)[1];b.textContent='This document could not be loaded right now. Please try again later.'}
+  if(C.SUPPORT_EMAIL)document.getElementById('m').innerHTML='Questions? <a href="mailto:'+C.SUPPORT_EMAIL+'">'+C.SUPPORT_EMAIL+'</a>';
+})();
+</script></body></html>

@@ -1,0 +1,8 @@
+# secrets and local files: never upload these
+.env
+.env.*
+*.key
+seed/.seeded.json
+node_modules/
+.DS_Store
+Thumbs.db
