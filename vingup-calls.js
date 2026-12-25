@@ -46,7 +46,7 @@ function makePeer(uid,name){
   const pc=new RTCPeerConnection({iceServers:ICE}),peer=call.peers[uid]={pc,name,queue:[]};
   if(call.stream)call.stream.getTracks().forEach(t=>pc.addTrack(t,call.stream));
   pc.onicecandidate=e=>{if(e.candidate)send('ice',{to:uid,cand:e.candidate.toJSON()})};
-  pc.ontrack=e=>{tile(uid,name);const v=document.querySelector('#t-'+uid+' video');if(v)v.srcObject=e.streams[0]};
+  pc.ontrack=e=>{tile(uid,name);const v=document.querySelector('#t-'+uid+' video');if(v){v.srcObject=e.streams[0];v.muted=!!call.quiet}};
   pc.onconnectionstatechange=()=>{if(!call)return;const s=pc.connectionState;if(s==='connected'){connected();countUpdate()}
     if(s==='failed'||s==='closed'){removePeer(uid);if(call&&call.mode==='call'&&!call.group)end(false,'Call disconnected');if(call&&call.mode==='live'&&!call.host)end(false,'Live ended')}};
   countUpdate();return peer;
@@ -102,12 +102,9 @@ async function flipCam(){
   c.stream.removeTrack(old);c.stream.addTrack(t);
   Object.values(c.peers).forEach(p=>p.pc.getSenders().forEach(x=>{if(x.track===old||(x.track&&x.track.kind==='video'))x.replaceTrack(t)}));preview();
 }
-async function speaker(b){
-  const vids=[...document.querySelectorAll('#ctiles video')];
-  try{const outs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId);
-    if(outs.length<2||!vids[0]||!vids[0].setSinkId)return note('This phone browser controls the speaker itself. Use the volume buttons.');
-    call.sink=((call.sink||0)+1)%outs.length;for(const v of vids)await v.setSinkId(outs[call.sink].deviceId);note('Sound: '+(outs[call.sink].label||'next speaker'));
-  }catch(e){note('Could not change the speaker')}
+function speaker(b){
+  call.quiet=!call.quiet;document.querySelectorAll('#ctiles video').forEach(v=>{v.muted=call.quiet});
+  paint(b,!call.quiet);b.lastChild.textContent=call.quiet?'Sound off':'Sound on';b.setAttribute('aria-label',b.lastChild.textContent);
 }
 async function shareScreen(b){
   const c=call;if(!navigator.mediaDevices.getDisplayMedia)return note('Screen sharing is not supported on this phone');
@@ -127,9 +124,9 @@ function screen(status,title){
   const c=call,v=c.kind==='video';
   const o=ov(`<div style="display:flex;align-items:center;gap:8px;padding:14px;z-index:2"><button data-cl="min" aria-label="Minimise call" style="background:#2a2040;color:#fff;width:42px;height:42px;border-radius:21px;display:grid;place-items:center">${svg('min')}</button><div style="flex:1;text-align:center;margin-right:42px"><h2 style="margin:0;font:800 20px sans-serif">${E(title)}</h2><p id="callst" style="margin:4px 0 0;color:#c4b5fd">${E(status)}</p></div></div><div id="ctiles" style="flex:1;display:grid;grid-template-columns:1fr;gap:4px;min-height:0;overflow:hidden"></div>
    <div id="cmore" style="display:none;justify-content:center;padding:10px">${cbtn('flip','Flip camera')}</div>
-   <div style="flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;background:#160f28;border-radius:28px;margin:8px 10px calc(10px + env(safe-area-inset-bottom));padding:18px 8px">${cbtn('spk','Speaker')}${cbtn('video','Video')}${cbtn('mic','Mute')}${cbtn('more','More')}${cbtn('share','Share')}${cbtn('end','End','#dc2626')}</div>`);
+   <div style="flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;background:#160f28;border-radius:28px;margin:8px 10px calc(10px + env(safe-area-inset-bottom));padding:18px 8px">${cbtn('spk','Sound on')}${cbtn('video','Video')}${cbtn('mic','Mute')}${cbtn('more','More')}${cbtn('share','Share')}${cbtn('end','End','#dc2626')}</div>`);
   o.style.position='fixed';o.style.height=window.CSS&&CSS.supports('height','100dvh')?'100dvh':'100%';o.style.bottom='auto';
-  preview();if(v)paint(o.querySelector('[data-cl=video]'),true);
+  preview();paint(o.querySelector('[data-cl=spk]'),true);if(v)paint(o.querySelector('[data-cl=video]'),true);
   o.onclick=e=>{const b=e.target.closest('[data-cl]');if(!b||!call)return;const k=b.dataset.cl;
     if(k==='end')end(true,'Call ended');
     else if(k==='mic'){const t=call.stream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;paint(b,!t.enabled)}}
