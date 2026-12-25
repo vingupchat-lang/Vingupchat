@@ -870,7 +870,7 @@ function liveOverlay(){
 }
 
 /* ---------- actions ---------- */
-function featOn(k){return !!(window.VA&&VA.on&&window.RC&&RC.cfg&&RC.cfg.flags&&RC.cfg.flags[k]===true)}
+function featOn(k){if(window.VA&&VA.on&&VA.isAdmin()&&["videos","trending","music"].includes(k))return true;return !!(window.VA&&VA.on&&window.RC&&RC.cfg&&RC.cfg.flags&&RC.cfg.flags[k]===true)}
 const soonCard=t=>`<div class="scard" style="text-align:center;padding:34px 18px"><h3 style="margin:0 0 6px">${esc(t)}</h3><p style="color:var(--muted);margin:0">Coming soon</p></div>`;
 function fbLabel(u){return u&&u.fm&&SET.fbPrompt!==0?'Follow back':t('Follow')}
 function followToggle(id){const u=U[id];u.fol=u.fol?0:1;if(BE&&id!=='me')VA.toggleFollow(id,!!u.fol).catch(x=>{u.fol=u.fol?0:1;toast(x.message)});u.followers+=u.fol?1:-1;if(id!=='me')U.me.following+=0;toast(u.fol?(u.ch?'Subscribed to ':'Following ')+u.name:'Unfollowed '+u.name)}
