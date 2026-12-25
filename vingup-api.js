@@ -11,7 +11,7 @@ VA.ago=ago;
 
 /* ---- auth ---- */
 VA.init=async()=>{if(!on)return null;const{data}=await sb.auth.getSession();VA.user=data.session?data.session.user:null;if(VA.user)await VA.loadMe();
-  sb.auth.onAuthStateChange(async(_e,s)=>{VA.user=s?s.user:null;VA.me=null;if(VA.user)await VA.loadMe()});return VA.user};
+  sb.auth.onAuthStateChange((_e,s)=>{const u=s?s.user:null;if(!u||(VA.me&&VA.me.id!==u.id))VA.me=null;VA.user=u;if(u)setTimeout(()=>VA.loadMe().catch(()=>{}),0)});return VA.user};
 VA.signUp=async(email,password,name)=>{const{data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name||''}}});fail(error);
   if(data.session){VA.user=data.user;await VA.loadMe()}return{needsConfirm:!data.session}};
 VA.signIn=async(email,password)=>{const{data,error}=await sb.auth.signInWithPassword({email,password});fail(error);VA.user=data.user;await VA.loadMe()};

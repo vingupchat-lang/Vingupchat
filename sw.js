@@ -1,4 +1,4 @@
-const V='vingup-v406-flat',F=['./','index.html','manifest.webmanifest','config.js','vingup-api.js','vingup-admin.js','vingup-calls.js','icon-192.png','legal.html','delete-account.html','icon-512.png'];
+const V='vingup-v406-flat2',F=['./','index.html','manifest.webmanifest','config.js','vingup-api.js','vingup-admin.js','vingup-calls.js','icon-192.png','legal.html','delete-account.html','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // app files: show the saved copy instantly, refresh it in the background. Audio and range requests go straight to the network (the browser caches them).
