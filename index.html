@@ -440,7 +440,7 @@ RENDER.auth=()=>{
   <form id="authf" style="display:grid;gap:12px" novalidate>
     <label class="field">${ic('mail',19)}<input id="em" type="email" placeholder="Gmail Address" autocomplete="email"></label>
     <label class="field">${ic('lock',19)}<input id="pw" type="password" placeholder="Password" autocomplete="${up?'new-password':'current-password'}"></label>
-    ${up?`<label class="field">${ic('lock',19)}<input id="pw2" type="password" placeholder="Confirm Password" autocomplete="new-password"></label><label style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--muted);line-height:1.4"><input type="checkbox" id="agree" style="margin-top:3px"><span>I am 18 or older, or I have my parent or guardian’s permission. I agree to the <button type="button" data-act="legalDoc" data-id="terms" style="color:var(--accent)">Terms</button>, <button type="button" data-act="legalDoc" data-id="privacy" style="color:var(--accent)">Privacy Policy</button> and <button type="button" data-act="legalDoc" data-id="guidelines" style="color:var(--accent)">Community Guidelines</button>.</span></label>`:''}
+    ${up?`<label class="field">${ic('lock',19)}<input id="pw2" type="password" placeholder="Confirm Password" autocomplete="new-password"></label><label style="display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--muted);line-height:1.4"><input type="checkbox" id="agree" style="margin-top:3px"><span>I am 18 or older. I agree to the <button type="button" data-act="legalDoc" data-id="terms" style="color:var(--accent)">Terms</button>, <button type="button" data-act="legalDoc" data-id="privacy" style="color:var(--accent)">Privacy Policy</button> and <button type="button" data-act="legalDoc" data-id="guidelines" style="color:var(--accent)">Community Guidelines</button>.</span></label>`:''}
     <p class="err" id="aerr"></p>
     <button class="btn lg" type="submit">${up?'Create Account':'Login'}</button>
   </form>
@@ -1615,7 +1615,7 @@ a|Copyright and takedown policy|legal_copyright
 a|Music credits and licences|legal_musiccredits
 a|Contact and grievance officer|legal_contact
 a|Contact support|contactSupport
-i|Age requirements|18+, or with a parent or guardian’s permission
+i|Age requirements|18+ only
 t|Consent management
 t|Policy update notifications`],
 ['aboutv','About Vingup','info','Version and credits',`
