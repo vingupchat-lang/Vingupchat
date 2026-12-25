@@ -8,6 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>html,body{margin:0;height:100%;background:#0c0618}#cdown[hidden]{display:none!important}
+#chatf{gap:4px!important}#chatf .field{min-width:0}#chatf input{min-width:0;width:100%}#chatf>button{flex:none}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -2674,5 +2675,259 @@ document.addEventListener('click',e=>{
 })();
 </script>
 
+<script>
+/* chat: photos and videos with captions, view once, reply, forward, multi-delete, wallpaper */
+(function(){
+if(typeof BE==='undefined'||!BE)return;
+const sb=()=>VA.sb;
+const $q=s=>document.querySelector(s);
+const chat=()=>CHATS.find(x=>x.id===S.chatId);
+const COLS='id,body,created_at,sender_id,delivered_at,read_at,deleted_for_everyone,media_path,media_type,view_once,reply_to,forwarded';
+const LABEL={image:'📷 Photo',video:'🎥 Video',once:'① View once'};
+const labelOf=m=>m.view_once?LABEL.once:LABEL[m.media_type];
+const check=r=>{if(r.error)throw new Error(r.error.message);return r.data};
+let pick=null,selected=null,reply=null,curChat=null;
+const urls={};
+
+/* ---------- data ---------- */
+let views=new Set(),seenBy=new Set();
+VA.messages=async cid=>{
+  let data=check(await sb().from('messages').select(COLS).eq('conversation_id',cid).order('created_at',{ascending:false}).limit(150)).reverse();
+  sb().from('conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',cid).eq('user_id',VA.user.id).then(()=>{});
+  const ids=data.map(m=>m.id);
+  if(ids.length){
+    const hid=new Set((check(await sb().from('message_hidden').select('message_id').eq('user_id',VA.user.id).in('message_id',ids))||[]).map(x=>x.message_id));
+    data=data.filter(m=>!hid.has(m.id));
+    const once=data.filter(m=>m.view_once).map(m=>m.id);
+    if(once.length){const v=check(await sb().from('message_views').select('message_id,user_id').in('message_id',once))||[];
+      v.forEach(x=>(x.user_id===VA.user.id?views:seenBy).add(x.message_id))}
+  }
+  return data;
+};
+const oldTuple=msgTuple;
+msgTuple=function(m){const t=oldTuple(m);t[6]={mp:m.media_path||'',mt:m.media_type||'',vo:!!m.view_once,rt:m.reply_to||'',fw:!!m.forwarded};return t};
+
+async function signed(path){
+  const c=urls[path];if(c&&c.t>Date.now())return c.u;
+  const d=check(await sb().storage.from('chat').createSignedUrl(path,3600));urls[path]={u:d.signedUrl,t:Date.now()+3000000};return d.signedUrl;
+}
+
+/* ---------- wallpaper (kept on this phone) ---------- */
+const WALLS={Default:'',Night:'linear-gradient(160deg,#0f172a,#1e1b4b)',Forest:'linear-gradient(160deg,#052e16,#134e4a)',Sunset:'linear-gradient(160deg,#4c0519,#7c2d12)',Ocean:'linear-gradient(160deg,#082f49,#155e75)',Purple:'linear-gradient(160deg,#2e1065,#701a75)'};
+const wallKey=()=>'vup_wall_'+S.myId;
+const getWall=()=>{try{return localStorage.getItem(wallKey())||''}catch(e){return S._wall||''}};
+const setWall=v=>{S._wall=v;try{v?localStorage.setItem(wallKey(),v):localStorage.removeItem(wallKey())}catch(e){toast('Could not save on this phone')}};
+
+/* ---------- drawing ---------- */
+function quote(c,id){
+  const q=c.m.find(x=>x[3]===id);if(!q)return'Earlier message';
+  const x=q[6]||{};return(q[0]==='m'?'You: ':'')+(q[5]?'Deleted message':x.vo?LABEL.once:q[1]);
+}
+function body(c,m){
+  const x=m[6]||{};
+  if(m[5])return`<i style="opacity:.65">${esc(m[1])}</i>`;
+  let h='';
+  if(x.fw)h+='<div style="font-size:11px;opacity:.7">↪ Forwarded</div>';
+  if(x.rt)h+=`<div data-goto="${x.rt}" style="border-left:3px solid #fff8;background:#0003;border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:12px;max-height:40px;overflow:hidden">${esc(quote(c,x.rt))}</div>`;
+  const cap=x.mt&&m[1]!==(x.vo?LABEL.once:LABEL[x.mt])?`<div style="margin-top:4px">${esc(m[1])}</div>`:'';
+  if(x.pending)return h+`<div style="opacity:.8">Sending ${x.mt==='video'?'video':'photo'}…</div>`+cap;
+  if(x.vo){
+    const mine=m[0]==='m',done=mine?seenBy.has(m[3]):views.has(m[3]);
+    return h+`<div data-once="${mine||done?'':m[3]}" style="font-weight:700">① ${x.mt==='video'?'Video':'Photo'} · ${done?'Opened':mine?'View once':'Tap to view'}</div>`+cap;
+  }
+  if(x.mp){
+    h+=`<div data-media="${esc(x.mp)}" data-type="${x.mt}" style="width:210px;height:210px;border-radius:12px;overflow:hidden;background:#0004;position:relative;display:grid;place-items:center">${x.mt==='video'?'<video muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;pointer-events:none"></video><span style="position:absolute;font-size:38px">▶</span>':'<img alt="Photo" style="width:100%;height:100%;object-fit:cover;pointer-events:none">'}</div>`;
+    return h+cap;
+  }
+  return h+esc(m[1]);
+}
+function paint(keep){
+  const c=chat(),box=$q('#msgs');if(!c||!box)return;
+  const at=box.scrollTop,bottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  box.innerHTML=c.m.slice(-150).map(m=>{const sel=selected&&selected.has(m[3]);
+    return`<div class="bubble ${m[0]==='m'?'me':'them'}" ${m[3]?`data-mid="${m[3]}"`:''} style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;${sel?'outline:3px solid #38bdf8;outline-offset:2px;':''}">${body(c,m)}<small>${m[2]}${m[0]==='m'?tick(m):''}</small></div>`}).join('');
+  box.querySelectorAll('[data-media]').forEach(async el=>{
+    try{const u=await signed(el.dataset.media),t=el.querySelector('img,video');t.src=el.dataset.type==='video'?u+'#t=0.1':u}
+    catch(e){el.textContent='Not available'}
+  });
+  box.scrollTop=keep&&!bottom?at:box.scrollHeight;
+}
+function selBar(){
+  let b=$q('#selbar');const c=chat();
+  if(!selected){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='selbar';b.style.cssText='position:absolute;left:0;right:0;top:0;z-index:20;background:var(--surface2);display:flex;gap:6px;align-items:center;padding:12px 10px;flex-wrap:wrap';$q('#s-chat').appendChild(b)}
+  const mineAll=selected.size&&[...selected].every(id=>{const m=c.m.find(x=>x[3]===id);return m&&m[0]==='m'&&!m[5]});
+  b.innerHTML=`<button class="btn ghost" data-mx="selCancel">✕</button><b style="flex:1">${selected.size} selected</b><button class="btn ghost" data-mx="selAll">All</button><button class="btn ghost" data-mx="selFw">Forward</button><button class="btn ghost" data-mx="selDel">Delete for me</button>${mineAll?'<button class="btn" style="background:#dc2626;color:#fff" data-mx="selDelAll">Delete for everyone</button>':''}`;
+}
+function replyBar(){
+  let b=$q('#replybar');const c=chat(),f=$q('#chatf');
+  if(!reply){if(b)b.remove();return}
+  if(!f)return;if(!b){b=document.createElement('div');b.id='replybar';b.style.cssText='display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);font-size:13px';f.before(b)}
+  b.innerHTML=`<div style="flex:1;border-left:3px solid var(--accent);padding-left:8px;max-height:34px;overflow:hidden">Replying to · ${esc(quote(c,reply))}</div><button class="ib" data-mx="noReply" aria-label="Cancel reply">✕</button>`;
+}
+const baseRender=RENDER.chat;
+RENDER.chat=function(){
+  const old=$q('#msgs'),same=curChat===S.chatId,at=old&&same?old.scrollTop:null,typed=same&&$q('#cin')?$q('#cin').value:'';
+  if(!same){selected=null;reply=null;curChat=S.chatId}
+  baseRender.apply(this,arguments);
+  const c=chat(),box=$q('#msgs'),f=$q('#chatf');if(!c||!box||!f)return;
+  if(typed)$q('#cin').value=typed;
+  const w=getWall();if(w){box.style.background=w.startsWith('data:')?`url("${w}") center/cover`:w;}
+  if(!f.querySelector('[data-mx=attach]'))f.querySelector('.field').insertAdjacentHTML('beforebegin','<button type="button" class="ib" data-mx="attach" aria-label="Send photo or video" style="font-size:24px">＋</button>');
+  const hd=$q('#s-chat .hd');if(hd&&!hd.querySelector('[data-act=chatMenu]'))hd.insertAdjacentHTML('beforeend',`<button class="ib" data-mx="opts" aria-label="Chat options">${ic('more',22)}</button>`);
+  if(at!==null)box.scrollTop=at;
+  paint(at!==null);selBar();replyBar();
+};
+
+/* ---------- sending ---------- */
+function notify(c){if(Date.now()-(c._np||0)>20000){c._np=Date.now();VA.fn('notify-user',{cid:c.id,type:'message'}).catch(()=>{})}}
+const rnd=()=>Date.now()+'-'+Math.random().toString(36).slice(2,10);
+const insert=async row=>check(await sb().from('messages').insert(Object.assign({sender_id:VA.user.id},row)).select(COLS).single());
+function push(c,text,extra){const m=['m',text,new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),undefined,undefined,0,extra];c.m.push(m);c.tm='Now';return m}
+function settle(c,m,row){const n=msgTuple(row);n.forEach((v,i)=>m[i]=v);notify(c);if(S.scr==='chat'&&S.chatId===c.id)paint()}
+function failed(c,m,e){const i=c.m.indexOf(m);if(i>-1)c.m.splice(i,1);toast(e.message);if(S.scr==='chat'&&S.chatId===c.id)paint()}
+const off=()=>{if(window.RC&&!RC.flag('dms')){toast('Messaging is turned off right now');return true}return false};
+
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='chatf')return;e.preventDefault();e.stopImmediatePropagation();
+  const i=$q('#cin'),v=i.value.trim(),c=chat();if(!v||!c||off())return;
+  const rt=reply;reply=null;replyBar();i.value='';i.focus();
+  const m=push(c,v,{mp:'',mt:'',vo:false,rt:rt||'',fw:false});paint();
+  try{settle(c,m,await insert({conversation_id:c.id,body:v,reply_to:rt}))}catch(x){failed(c,m,x);const n=$q('#cin');if(n&&!n.value)n.value=v}
+},true);
+
+function shrink(file){return new Promise((ok,no)=>{const img=new Image(),src=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(src);cv.toBlob(b=>b?ok(b):no(new Error('Could not read this photo')),'image/jpeg',.85)};
+  img.onerror=()=>no(new Error('Could not read this photo'));img.src=src})}
+
+function overlay(id,html){const o=document.createElement('div');o.id=id;o.style.cssText='position:fixed;inset:0;z-index:9990;background:#000;color:#fff;display:flex;flex-direction:column';o.innerHTML=html;document.body.appendChild(o);return o}
+function closeOverlay(id){const o=$q('#'+id);if(!o)return;if(o._url)URL.revokeObjectURL(o._url);o.remove()}
+function compose(file){
+  closeSheet();const video=file.type.startsWith('video/');
+  if(!video&&!file.type.startsWith('image/'))return toast('Choose a photo or video');
+  if(video&&!['video/mp4','video/webm','video/quicktime'].includes(file.type))return toast('This video format is not supported');
+  if(file.size>50*1048576)return toast('The file is larger than 50 MB');
+  const url=URL.createObjectURL(file);pick={file,video,once:false,chat:S.chatId};
+  const o=overlay('compose',`<div style="padding:12px;display:flex"><button data-mx="compCancel" style="color:#fff;font-size:22px" aria-label="Cancel">✕</button></div><div style="flex:1;min-height:0;display:grid;place-items:center">${video?`<video src="${url}" controls playsinline style="max-width:100%;max-height:100%"></video>`:`<img src="${url}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">`}</div>
+   <div style="padding:10px 12px 20px;display:flex;gap:8px;align-items:center"><button data-mx="once" aria-label="View once" style="width:44px;height:44px;border-radius:22px;border:2px solid #fff;color:#fff;font-weight:800;flex:none">1</button><input id="capin" maxlength="1000" placeholder="Add a caption…" autocomplete="off" style="flex:1;min-width:0;height:44px;border-radius:22px;background:#222;color:#fff;border:0;padding:0 16px"><button data-mx="compSend" style="height:44px;padding:0 18px;border-radius:22px;background:#7c3aed;color:#fff;font-weight:700">Send</button></div>`);
+  o._url=url;
+}
+async function sendMedia(){
+  if(!pick||off())return;const p=pick;pick=null;
+  const c=CHATS.find(x=>x.id===p.chat),cap=$q('#capin').value.trim();closeOverlay('compose');if(!c)return;
+  const type=p.video?'video':'image',text=cap||(p.once?LABEL.once:LABEL[type]),rt=reply;reply=null;replyBar();
+  const m=push(c,text,{mp:'',mt:type,vo:p.once,rt:rt||'',fw:false,pending:true});if(S.chatId===c.id)paint();
+  try{
+    const gif=p.file.type==='image/gif';
+    const data=p.video||gif?p.file:await shrink(p.file);
+    const ctype=p.video||gif?p.file.type:'image/jpeg';
+    const ext={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','image/gif':'gif'}[ctype]||'jpg';
+    const path=`${c.id}/${VA.user.id}/${rnd()}.${ext}`;
+    check(await sb().storage.from('chat').upload(path,data,{contentType:ctype}));
+    settle(c,m,await insert({conversation_id:c.id,body:text,media_path:path,media_type:type,view_once:p.once,reply_to:rt}));
+  }catch(x){failed(c,m,x)}
+}
+
+/* ---------- viewing ---------- */
+function viewer(url,video,once){
+  const o=overlay('viewer',`<div style="padding:12px;display:flex;justify-content:space-between"><button data-mx="viewClose" style="color:#fff;font-size:22px" aria-label="Close">✕</button><span>${once?'① View once':''}</span></div><div style="flex:1;min-height:0;display:grid;place-items:center">${video?`<video src="${url}" controls autoplay playsinline ${once?'controlslist="nodownload noremoteplayback" disablepictureinpicture':''} style="max-width:100%;max-height:100%"></video>`:`<img src="${url}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:none">`}</div>`);
+  if(once){o._url=url;o.oncontextmenu=e=>e.preventDefault()}
+}
+let opening=false;
+async function openOnce(id){
+  if(opening)return;opening=true;const c=chat(),m=c.m.find(x=>x[3]===id);
+  try{const path=check(await sb().rpc('open_once',{mid:id}));views.add(id);paint(true);toast('Opening…');
+    const blob=check(await sb().storage.from('chat').download(path));viewer(URL.createObjectURL(blob),m[6].mt==='video',true);
+  }catch(x){toast(x.message)}finally{opening=false}
+}
+
+/* ---------- actions ---------- */
+function actions(id){
+  const c=chat(),m=c.m.find(x=>x[3]===id);if(!m)return;const x=m[6]||{},del=!!m[5];
+  const b=(k,label,red)=>`<button class="btn ghost lg" ${red?'style="color:#f87171"':''} data-mx="${k}" data-id="${id}">${label}</button>`;
+  sheet(`<h3>Message</h3><div class="sbody" style="display:grid;gap:8px">${del?'':b('reply','↩ Reply')}${del||x.vo?'':b('forward','↪ Forward')}${del||x.mp?'':b('copy','Copy')}${b('select','☑ Select more')}${b('delMe','Delete for me')}${m[0]==='m'&&!del?b('delAll','Delete for everyone',1):''}${m[0]==='t'?b('report','Report message'):''}</div>`);
+}
+let fwd=[];
+function forwardSheet(ids){
+  const c=chat();fwd=ids.filter(id=>{const m=c.m.find(x=>x[3]===id);return m&&!m[5]&&!(m[6]||{}).vo});
+  if(!fwd.length)return toast('View once and deleted messages cannot be forwarded');
+  const list=CHATS.filter(x=>String(x.id).length===36&&x.canPost!==false);
+  sheet(`<h3>Forward to</h3><div class="sbody">${list.map(x=>`<label class="row" style="padding-left:0;gap:10px"><input type="checkbox" data-fw="${x.id}" style="width:20px;height:20px">${av(x.uid?U[x.uid]:{name:x.name,h:x.h},36)}<div class="mid"><b>${esc(x.name)}</b></div></label>`).join('')||'<p>No chats yet.</p>'}<button class="btn lg" style="width:100%;margin-top:10px" data-mx="fwSend">Send</button></div>`);
+}
+async function forwardSend(){
+  const to=[...document.querySelectorAll('[data-fw]:checked')].map(e=>e.dataset.fw).slice(0,5),c=chat();
+  if(!to.length)return toast('Choose a chat');if(off())return;
+  const msgs=c.m.filter(x=>fwd.includes(x[3]));closeSheet();toast('Forwarding…');selected=null;selBar();paint(true);
+  try{for(const dest of to)for(const m of msgs){
+      const x=m[6]||{},row={conversation_id:dest,body:m[1],forwarded:true};
+      if(x.mp){const path=`${dest}/${VA.user.id}/${rnd()}.${x.mp.split('.').pop()}`;check(await sb().storage.from('chat').copy(x.mp,path));row.media_path=path;row.media_type=x.mt}
+      const saved=await insert(row);const d=CHATS.find(z=>z.id===dest);if(d){d.m.push(msgTuple(saved));d.tm='Now';notify(d)}
+    }
+    if(S.scr==='chat')paint();toast('Forwarded');
+  }catch(e){toast(e.message)}
+}
+function drop(ids){const c=chat(),s=new Set(ids);c.m=c.m.filter(x=>!s.has(x[3]))}
+async function hideMany(ids){check(await sb().rpc('hide_messages',{ids}));drop(ids)}
+function markGone(id){const m=chat().m.find(x=>x[3]===id);if(m){m[1]='This message was deleted';m[5]=1}}
+function wallSheet(){
+  sheet(`<h3>Chat background</h3><div class="sbody"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${Object.entries(WALLS).map(([n,v])=>`<button data-mx="wall" data-id="${n}" style="height:70px;border-radius:12px;border:1px solid var(--line);color:${v?'#fff':'inherit'};background:${v||'var(--surface2)'}">${n}</button>`).join('')}</div><label class="btn ghost lg" style="display:block;text-align:center;margin-top:10px">Choose from gallery<input type="file" id="wallIn" accept="image/*" hidden></label><p style="color:var(--muted);font-size:12px">Saved on this phone only.</p></div>`);
+}
+function optionRows(){const b=(k,l,red)=>`<button class="btn ghost lg" ${red?'style="color:#f87171"':''} data-mx="${k}">${l}</button>`;return b('wallOpen','🖼 Chat background')+b('selStart','☑ Select messages')+b('clearAsk','🗑 Delete all messages',1)}
+
+const run={
+  opts:()=>sheet(`<h3>Chat options</h3><div class="sbody" style="display:grid;gap:8px">${optionRows()}</div>`),
+  attach:()=>{const l=(t,acc,cap)=>`<label class="btn ghost lg" style="display:block;text-align:center">${t}<input type="file" data-pick accept="${acc}" ${cap?'capture="environment"':''} hidden></label>`;
+    sheet(`<h3>Send</h3><div class="sbody" style="display:grid;gap:8px">${l('🖼 Photo from gallery','image/*')}${l('🎞 Video from gallery','video/mp4,video/webm,video/quicktime')}${l('📷 Take photo','image/*',1)}${l('🎥 Record video','video/*',1)}</div>`)},
+  once:b=>{if(!pick)return;pick.once=!pick.once;b.style.background=pick.once?'#7c3aed':'transparent';toast(pick.once?'View once is on':'View once is off')},
+  compCancel:()=>{pick=null;closeOverlay('compose')},compSend:sendMedia,viewClose:()=>closeOverlay('viewer'),
+  reply:(b,id)=>{closeSheet();reply=id;replyBar();const i=$q('#cin');if(i)i.focus()},
+  noReply:()=>{reply=null;replyBar()},
+  copy:(b,id)=>{const m=chat().m.find(x=>x[3]===id);closeSheet();navigator.clipboard&&navigator.clipboard.writeText(m[1]);toast('Copied')},
+  forward:(b,id)=>forwardSheet([id]),fwSend:forwardSend,
+  select:(b,id)=>{closeSheet();selected=new Set([id]);selBar();paint(true)},
+  selStart:()=>{closeSheet();selected=new Set();selBar()},
+  selCancel:()=>{selected=null;selBar();paint(true)},
+  selAll:()=>{selected=new Set(chat().m.filter(m=>m[3]).map(m=>m[3]));selBar();paint(true)},
+  selFw:()=>forwardSheet([...selected]),
+  selDel:async()=>{const ids=[...selected];if(!ids.length||!confirm(`Delete ${ids.length} message(s) for you?`))return;await hideMany(ids);selected=null;selBar();paint(true);toast('Deleted for you')},
+  selDelAll:async()=>{const ids=[...selected];if(!ids.length||!confirm(`Delete ${ids.length} message(s) for everyone?`))return;for(const id of ids){await VA.deleteEveryone(id);markGone(id)}selected=null;selBar();paint(true);toast('Deleted for everyone')},
+  delMe:async(b,id)=>{closeSheet();await hideMany([id]);paint(true);toast('Deleted for you')},
+  delAll:async(b,id)=>{closeSheet();await VA.deleteEveryone(id);markGone(id);paint(true);toast('Deleted for everyone')},
+  report:async(b,id)=>{closeSheet();await VA.report('message',id,'Reported from chat');toast('Reported. Thanks for keeping Vingup safe')},
+  wallOpen:()=>{closeSheet();wallSheet()},
+  wall:(b,n)=>{setWall(WALLS[n]);closeSheet();RENDER.chat()},
+  clearAsk:()=>sheet(`<h3>Delete all messages?</h3><div class="sbody" style="display:grid;gap:8px"><p style="color:var(--muted)">All messages in this chat are removed for you. Others still see them.</p><button class="btn lg" style="background:#dc2626;color:#fff" data-mx="clearYes">Delete all</button></div>`),
+  clearYes:async()=>{const c=chat();closeSheet();check(await sb().rpc('clear_chat',{cid:c.id}));c.m=[];selected=null;selBar();paint();toast('Chat cleared for you')},
+};
+
+/* ---------- touch ---------- */
+let timer=null,start=null,held=false;
+const cancel=()=>{clearTimeout(timer);timer=null};
+document.addEventListener('pointerdown',e=>{
+  held=false;cancel();const b=e.target.closest&&e.target.closest('#msgs [data-mid]');if(!b||selected)return;
+  start=[e.clientX,e.clientY];timer=setTimeout(()=>{held=true;if(navigator.vibrate)navigator.vibrate(30);actions(b.dataset.mid)},450);
+},true);
+document.addEventListener('pointermove',e=>{if(timer&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)cancel()},true);
+['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,cancel,true));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#msgs'))e.preventDefault()},true);
+document.addEventListener('click',async e=>{
+  const t=e.target;if(!t.closest)return;
+  if(held){held=false;e.preventDefault();e.stopImmediatePropagation();return}   // the tap that ends a long press
+  if(t.closest('[data-act=chatMenu]')){setTimeout(()=>{const s=$q('#bd .sbody');if(s&&!s.querySelector('[data-mx]'))s.insertAdjacentHTML('beforeend',`<div style="display:grid;gap:8px;margin-top:8px">${optionRows()}</div>`)},250);return}
+  const x=t.closest('[data-mx]');
+  if(x){e.preventDefault();e.stopImmediatePropagation();try{await run[x.dataset.mx](x,x.dataset.id)}catch(err){toast(err.message)}return}
+  const b=t.closest('#msgs [data-mid]');if(!b)return;e.stopImmediatePropagation();
+  if(selected){const id=b.dataset.mid;selected.has(id)?selected.delete(id):selected.add(id);selBar();paint(true);return}
+  const q=t.closest('[data-goto]');if(q){const el=$q(`#msgs [data-mid="${q.dataset.goto}"]`);if(el)el.scrollIntoView({block:'center',behavior:'smooth'});return}
+  const once=t.closest('[data-once]');if(once&&once.dataset.once)return openOnce(once.dataset.once);
+  const md=t.closest('[data-media]');if(md)try{viewer(await signed(md.dataset.media),md.dataset.type==='video')}catch(err){toast(err.message)}
+},true);
+document.addEventListener('change',e=>{
+  const i=e.target;if(!i.matches||!i.files||!i.files[0])return;
+  if(i.matches('[data-pick]'))compose(i.files[0]);
+  else if(i.id==='wallIn'){const img=new Image(),src=URL.createObjectURL(i.files[0]);img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(src);setWall(cv.toDataURL('image/jpeg',.75));closeSheet();RENDER.chat()};img.src=src}
+});
+})();
+</script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body></html>
