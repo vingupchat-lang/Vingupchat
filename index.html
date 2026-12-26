@@ -459,7 +459,7 @@ const postHTML=p=>{
   const u=U[p.uid],isCh=u.ch;
   const media=p.video?`<video class="pimg" src="${p.video}" controls playsinline preload="metadata"></video>`:p.media?`<img loading="lazy" decoding="async" class="pimg" src="${p.media}" alt="">`:p.sc?`<img loading="lazy" decoding="async" class="pimg" src="${SCN[p.sc]}" alt="">`:'';
   const poll=p.poll?`<div style="padding:0 16px 10px;display:grid;gap:8px">${p.poll.map((o,i)=>`<button data-act="vote" data-id="${p.id}" data-i="${i}" class="field" style="justify-content:space-between;color:var(--fg);position:relative;overflow:hidden;height:42px"><span style="position:absolute;inset:0;width:${p.voted==null?0:Math.round(((o[1]+(p.voted===i?0:0))/Math.max(1,p.poll.reduce((a,b)=>a+b[1],0)))*100)}%;background:color-mix(in srgb,var(--accent) 35%,transparent)"></span><span style="position:relative">${esc(o[0])}</span><span style="position:relative">${p.voted==null?'':o[1]}</span></button>`).join('')}</div>`:'';
-  return `<article class="post" data-pid="${p.id}"><div class="ph"><button class="ring" data-act="prof" data-id="${u.id}" style="padding:0;background:none">${av(u,42)}</button><div class="who"><b>${esc(u.name)} ${u.v?vf:''}</b><small>${p.t} • ${esc(p.vis||'Public')}${isCh?' • Channel':''}</small></div>
+  return `<article class="post" data-pid="${p.id}"><div class="ph"><button class="ring" data-act="prof" data-id="${u.id}" style="padding:0;background:none">${av(u,42)}</button><div class="who"><b>${esc(u.name)} ${u.v?vf:''}</b><small>${window.sponTag?sponTag(p):''}${p.t} • ${esc(p.vis||'Public')}${isCh?' • Channel':''}</small></div>
   ${u.id==='me'?'':`<button class="btn ${u.fol?'ghost':''}" data-act="${isCh?'sub':'fol'}" data-id="${u.id}">${u.fol?t(isCh?'Subscribed':'Following'):(isCh?t('Subscribe'):fbLabel(u))}</button>`}
   <button class="ib" data-act="postMore" data-id="${p.id}">${ic('more',20)}</button></div>
   ${p.text?`<div class="ptext">${linkify(p.text)}</div>`:''}${p.music&&featOn('music')?`<button class="chip" data-act="playMusic" data-id="${p.id}" style="margin:6px 16px">♪ ${esc(p.music.title)} · ${esc(p.music.artist)} ▶</button>`:''}${poll}${(p.media||p.video||p.sc)?media:''}
@@ -909,7 +909,7 @@ document.addEventListener('click',e=>{
   case 'copyLink':closeSheet();copyText(siteBase());break;
   case 'sendTo':{const c=CHATS.find(x=>x.id===id);c.m.push(['m','Shared a post with you','Now']);closeSheet();toast('Sent to '+c.name);break}
   case 'report':closeSheet();if(BE)reportSheet(id);else toast('Reported. Thanks for keeping Vingup safe');break;
-  case 'postMore':{const _mine=((posts.find(x=>x.id==id)||{}).uid==='me');menuSheet('Post options',[['bookmark','save',id,0,'Save post'],['upload','sharePost',id,0,'Share link'],...(_mine?[['edit','editPost',id,0,'Edit caption'],['close','delPost',id,1,'Delete post']]:[]),['close','toast','You will see fewer posts like this',0,'Not interested'],['bell','toast','Notifications turned on for this account',0,'Turn on notifications'],['close','report',id,1,'Report']]);break}
+  case 'postMore':{const _mine=((posts.find(x=>x.id==id)||{}).uid==='me');menuSheet('Post options',[...((window.VA&&VA.on&&VA.isAdmin())?[window.SPON&&SPON[id]!==undefined?['wallet','unspon',id,0,'Remove sponsorship']:['wallet','spon',id,0,'Sponsor this post']]:[]),['bookmark','save',id,0,'Save post'],['upload','sharePost',id,0,'Share link'],...(_mine?[['edit','editPost',id,0,'Edit caption'],['close','delPost',id,1,'Delete post']]:[]),['close','toast','You will see fewer posts like this',0,'Not interested'],['bell','toast','Notifications turned on for this account',0,'Turn on notifications'],['close','report',id,1,'Report']]);break}
   case 'vote':{const p=posts.find(x=>x.id==id);if(p.voted==null){p.voted=+el.dataset.i;p.poll[p.voted][1]++;if(BE)VA.vote(id,p.voted).catch(x=>toast(x.message));$(`[data-pid="${id}"]`).outerHTML=postHTML(p)}break}
   case 'live':if(BE){closeSheet();liveHub();break}closeSheet();liveOverlay();break;
   case 'endLive':closeOv();stopTimers();toast('Live ended. 128 viewers watched');break;
@@ -2260,7 +2260,8 @@ const hueOf=x=>{let h=0;for(const ch of String(x))h=(h*31+ch.charCodeAt(0))%360;
 let FM=new Set();
 function putUser(p){if(!p)return;const ex=U[p.id]||{};U[p.id]={id:p.id,name:p.full_name||p.username,handle:p.username,h:hueOf(p.id),bio:p.bio||'',posts:ex.posts||0,followers:ex.followers||0,following:ex.following||0,v:p.is_verified?1:0,fd:p.is_founder?1:0,ch:p.is_channel?1:0,photo:p.avatar_url||ex.photo||'',cover:ex.cover||'',fol:ex.fol||0,fm:FM.has(p.id)?1:0}}
 S.feedMode=store.get('vc.feed','rank');
-const loadRows=()=>S.feedMode==='latest'?VA.feed('post'):VA.rankedFeed().then(r=>r.length?r:VA.feed('post')).catch(()=>VA.feed('post'));
+const baseRows=()=>S.feedMode==='latest'?VA.feed('post'):VA.rankedFeed().then(r=>r.length?r:VA.feed('post')).catch(()=>VA.feed('post'));
+const loadRows=()=>baseRows().then(r=>window.withSponsored?withSponsored(r):r);
 function mapRows(rows,fol){const me=VA.me;posts.length=0;
   rows.forEach(r=>{const p=r.row,pr=p.profiles;if(!pr)return;if(p.media_type==='video'&&!featOn('videos'))return;putUser(pr);U[pr.id].fol=fol.has(pr.id)?1:0;
     const poll=p.poll&&p.poll.length?p.poll.map((o,i)=>[o,r.votes[i]||0]):null;
@@ -2958,6 +2959,56 @@ const nice=m=>/invalid login credentials/i.test(m)?'Wrong email or password. Che
 /* Google sends the reason back in the address if sign-in fails */
 const q=new URLSearchParams((location.hash||'').slice(1)+'&'+location.search.slice(1));
 if(q.get('error_description'))setTimeout(()=>toast('Sign-in failed: '+q.get('error_description')),1500);
+})();
+/* sponsored posts: admin picks a public post, it shows near the top with a "Sponsored" label */
+(function(){
+window.SPON={};
+window.sponTag=p=>SPON[p.id]===undefined?'':'<b>Sponsored'+(SPON[p.id]?' · '+esc(SPON[p.id]):'')+'</b><br>';
+window.withSponsored=rows=>rows;
+if(!(window.VA&&VA.on))return;
+const SEL='id,user_id,kind,body,media_url,media_type,visibility,poll,created_at,view_count,profiles!posts_user_id_fkey(id,username,full_name,bio,avatar_url,is_verified,is_channel,is_founder),likes(count),comments(count),music_tracks(title,artist,audio_url)';
+window.withSponsored=async function(rows){
+  try{
+    const s=await VA.sb.from('sponsored').select('post_id,sponsor').gt('ends_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(3);
+    const list=s.error?[]:(s.data||[]);
+    SPON={};list.forEach(x=>SPON[x.post_id]=x.sponsor||'');
+    if(!list.length)return rows;
+    const have=new Map(rows.map(r=>[r.row.id,r]));
+    const miss=list.filter(x=>!have.has(x.post_id)).map(x=>x.post_id);
+    if(miss.length){
+      const uid=VA.user.id;
+      const[d,l,sv,v]=await Promise.all([VA.sb.from('posts').select(SEL).in('id',miss),
+        VA.sb.from('likes').select('post_id').eq('user_id',uid).in('post_id',miss),
+        VA.sb.from('saves').select('post_id').eq('user_id',uid).in('post_id',miss),
+        VA.sb.from('poll_votes').select('post_id,option_idx').in('post_id',miss)]);
+      (d.data||[]).forEach(row=>{const votes=[];(v.data||[]).filter(x=>x.post_id===row.id).forEach(x=>votes[x.option_idx]=(votes[x.option_idx]||0)+1);
+        have.set(row.id,{row,votes,liked:(l.data||[]).some(x=>x.post_id===row.id),saved:(sv.data||[]).some(x=>x.post_id===row.id)})});
+    }
+    const out=rows.filter(r=>SPON[r.row.id]===undefined);
+    list.map(x=>have.get(x.post_id)).filter(Boolean).forEach((r,i)=>out.splice(Math.min(i*5,out.length),0,r));
+    return out;
+  }catch(e){return rows}
+};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-act="spon"],[data-act="unspon"]');if(!b)return;
+  const id=b.dataset.id,on=b.dataset.act==='spon';closeSheet();
+  if(!VA.isAdmin())return;
+  try{
+    if(on){
+      const p=posts.find(x=>String(x.id)===id);
+      if(p&&p.vis&&p.vis!=='Public'){toast('Only Public posts can be sponsored');return}
+      const name=prompt('Shop or business name');if(name===null)return;
+      const days=Math.floor(Number(prompt('Show for how many days? (1 to 90)','7')));
+      if(!(days>=1&&days<=90)){toast('Enter a number from 1 to 90');return}
+      const r=await VA.sb.from('sponsored').upsert({post_id:id,sponsor:name.trim().slice(0,60),ends_at:new Date(Date.now()+days*864e5).toISOString()});
+      if(r.error)throw r.error;toast('Sponsored for '+days+' days');
+    }else{
+      const r=await VA.sb.from('sponsored').delete().eq('post_id',id);
+      if(r.error)throw r.error;toast('Sponsorship removed');
+    }
+    await reloadFeed();
+  }catch(err){toast('Could not save: '+err.message)}
+});
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
