@@ -3356,6 +3356,53 @@ RENDER.messages=function(){rm.apply(this,arguments);
   if(hd&&!hd.querySelector('[data-act="asOpen"]'))hd.insertAdjacentHTML('beforeend','<button class="chip" data-act="asOpen" style="white-space:nowrap">● Active status</button>');
 };
 })();
+/* notifications: turn on per phone; the key comes from the notify-user function */
+(function(){
+if(typeof BE==='undefined'||!BE)return;
+const supported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const bytes=k=>Uint8Array.from(atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let on=false;
+async function register(){
+  const{key}=await VA.fn('notify-user',{action:'key'});
+  const reg=await navigator.serviceWorker.ready,want=bytes(key);
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){const have=new Uint8Array(sub.options.applicationServerKey||[]);if(have.length!==want.length||have.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});
+  await VA.fn('notify-user',{action:'subscribe',subscription:sub.toJSON()});
+  on=true;document.getElementById('pushbar')?.remove();
+}
+VA.push={async enable(){
+  if(!supported())throw new Error('Notifications are not supported in this browser');
+  if(await Notification.requestPermission()!=='granted')throw new Error('Notifications are blocked. Allow them in Chrome site settings');
+  await register();
+}};
+function bar(){
+  const root=document.getElementById('s-messages'),hd=root&&root.querySelector('.hd');
+  if(!hd||on||!supported()||document.getElementById('pushbar'))return;
+  hd.insertAdjacentHTML('afterend','<div id="pushbar" style="padding:8px 16px"><button class="btn" data-act="pushOn" style="width:100%">🔔 Turn on notifications</button></div>');
+}
+const rm=RENDER.messages;
+RENDER.messages=function(){rm.apply(this,arguments);bar()};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-act="pushOn"]');if(!b)return;
+  b.disabled=true;
+  try{await VA.push.enable();const r=await VA.fn('notify-user',{action:'test'});toast(r.sent?'Notifications are on. A test is coming':'Notifications are on')}
+  catch(x){b.disabled=false;toast('Could not turn on: '+x.message)}
+});
+/* keep this phone registered for whoever is logged in */
+let tries=0;const t=setInterval(()=>{
+  if(++tries>60)return clearInterval(t);
+  if(!VA.user)return;clearInterval(t);
+  if(supported()&&Notification.permission==='granted')register().catch(()=>{});
+},1000);
+const out=VA.signOut;
+VA.signOut=async function(){
+  try{const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();
+    if(sub){await Promise.race([VA.fn('notify-user',{action:'unsubscribe',endpoint:sub.endpoint}),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});await sub.unsubscribe()}
+  }catch(x){}
+  on=false;return out.apply(this,arguments);
+};
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body></html>
