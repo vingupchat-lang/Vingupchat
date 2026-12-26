@@ -529,7 +529,7 @@ function chatList(){
 const chatRow=c=>{const u=c.uid?U[c.uid]:{name:c.name,h:c.h};const last=c.m[c.m.length-1]||['t','No messages yet',c.tm||''];return `<button class="row" data-act="chat" data-id="${c.id}" style="width:100%;text-align:left">${av(u,50)}<div class="mid"><b>${esc(c.name)} ${c.uid&&U[c.uid].v?vf:''}</b><small>${last[0]==='m'?'You: ':''}${esc(last[1])}</small></div><div class="meta"><span>${last[2]}</span>${c.un?`<span class="unread">${c.un}</span>`:''}</div></button>`};
 RENDER.chat=()=>{
   const c=CHATS.find(x=>x.id===S.chatId),u=c.uid?U[c.uid]:{name:c.name,h:c.h};c.un=0;
-  $('#s-chat').innerHTML=`<div style="display:flex;flex-direction:column;height:100%"><div class="hd" style="border-bottom:1px solid var(--line)"><button class="ib" data-act="back">${ic('back',24)}</button><button style="display:flex;align-items:center;gap:10px;flex:1;text-align:left" ${c.uid?`data-act="prof" data-id="${c.uid}"`:''}>${av(u,38)}<span><b style="display:block">${esc(c.name)}</b><small id="chstat" style="color:var(--ok)">${c.type==='chat'?(SET.activity?'online':'last seen recently'):c.type==='group'?'12 members':'Channel'}</small></span></button>${BE&&((c.type==='chat'&&c.uid)||c.type==='group')?`<button class="ib" data-act="callStart" data-k="audio" aria-label="Voice call">${ic('callphone',21)}</button><button class="ib" data-act="callStart" data-k="video" aria-label="Video call">${ic('video',21)}</button>`:`<button class="ib" data-act="toast" data-id="Calls need Supabase connected">${ic('live',21)}</button>`}${c.type==='chat'&&c.uid?`<button class="ib" data-act="chatMenu" data-id="${c.uid}">${ic('more',22)}</button>`:''}</div>
+  $('#s-chat').innerHTML=`<div style="display:flex;flex-direction:column;height:100%"><div class="hd" style="border-bottom:1px solid var(--line)"><button class="ib" data-act="back">${ic('back',24)}</button><button style="display:flex;align-items:center;gap:10px;flex:1;text-align:left" ${c.uid?`data-act="prof" data-id="${c.uid}"`:''}>${av(u,38)}<span><b style="display:block">${esc(c.name)}</b><small id="chstat" style="color:var(--ok)">${c.type==='chat'?(window.VA&&VA.on?'':(SET.activity?'online':'last seen recently')):c.type==='group'?'12 members':'Channel'}</small></span></button>${BE&&((c.type==='chat'&&c.uid)||c.type==='group')?`<button class="ib" data-act="callStart" data-k="audio" aria-label="Voice call">${ic('callphone',21)}</button><button class="ib" data-act="callStart" data-k="video" aria-label="Video call">${ic('video',21)}</button>`:`<button class="ib" data-act="toast" data-id="Calls need Supabase connected">${ic('live',21)}</button>`}${c.type==='chat'&&c.uid?`<button class="ib" data-act="chatMenu" data-id="${c.uid}">${ic('more',22)}</button>`:''}</div>
   <div id="msgs" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px">${c.m.slice(-120).map(m=>`<div class="bubble ${m[0]==='m'?'me':'them'}" ${m[3]?`data-act="msgOpts" data-id="${m[3]}"`:''}>${m[5]?`<i style="opacity:.65">${esc(m[1])}</i>`:esc(m[1])}<small>${m[2]}${m[0]==='m'?tick(m):''}</small></div>`).join('')}</div>
   <form id="chatf" style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:center"><button type="button" class="ib" data-act="emoji">${ic('smile',23)}</button><label class="field" style="flex:1;height:44px;border-radius:22px"><input id="cin" placeholder="${c.type==='channel'?'Reply to channel…':'Message'}" autocomplete="off"></label><button class="ib" type="submit" style="background:var(--accent);color:var(--onacc)">${ic('share',20)}</button></form></div>`;
   const m=$('#msgs');m.scrollTop=m.scrollHeight;
@@ -2299,7 +2299,7 @@ function tick(m){if(!(window.VA&&VA.on))return SET.readrc?' ✓✓':'';if(m[5])r
 async function openConv(id){
   const c=CHATS.find(x=>x.id===id);if(!c)return;
   try{const rows=await VA.messages(id);c.m=rows.map(msgTuple);c.un=0;VA.markDelivered(id);VA.markRead(id);if(S.scr==='chat'&&S.chatId===id)RENDER.chat()}catch(e){toast(e.message)}
-  if(_unl)_unl();_unl=VA.listen(id,(m,ev)=>{if(ev==='TYPING'){if(m.uid===S.myId)return;const el=$('#chstat');if(el&&S.chatId===id){el.textContent='typing…';clearTimeout(S._tt);S._tt=setTimeout(()=>{const e2=$('#chstat');if(e2)e2.textContent=SET.activity?'online':'last seen recently'},3000)}return}
+  if(_unl)_unl();_unl=VA.listen(id,(m,ev)=>{if(ev==='TYPING'){if(m.uid===S.myId)return;const el=$('#chstat');if(el&&S.chatId===id){el.textContent='typing…';clearTimeout(S._tt);S._tt=setTimeout(()=>{const e2=$('#chstat');if(e2)e2.textContent=(window.VA&&VA.on)?'':(SET.activity?'online':'last seen recently')},3000)}return}
     if(ev==='UPDATE'){const t=c.m.find(x=>x[3]===m.id);if(t){const n=msgTuple(m);t[1]=n[1];t[4]=n[4];t[5]=n[5];if(S.scr==='chat'&&S.chatId===id)RENDER.chat()}return}
     if(m.sender_id===S.myId)return;c.m.push(msgTuple(m));if(S.scr==='chat'&&S.chatId===id){VA.markRead(id);RENDER.chat()}else VA.markDelivered(id)});
 }
@@ -2471,7 +2471,7 @@ document.addEventListener('click',async e=>{
   else if(a==='blockAsk'){if(need())return;const l=await VA.blockedList();sheet(`<h3>Blocked accounts</h3><div class="sbody">${l.map(b=>`<div class="row" style="width:100%;padding-left:0"><div class="mid"><b>${esc(b.profiles?b.profiles.full_name:'User')}</b><small>@${esc(b.profiles?b.profiles.username:'')}</small></div><button class="btn ghost" data-va2="unblockGo" data-id="${b.blocked}">Unblock</button></div>`).join('')||'<p style="color:var(--muted)">You have not blocked anyone.</p>'}</div>`)}
   else if(a==='unblockGo'){await VA.unblock(id);if(SET.blocked)delete SET.blocked[id];saveSet();toast('Unblocked');document.querySelector('[data-id="'+id+'"]').closest('.row').remove()}
   else if(a==='msgPrivAsk'){if(need())return;const m=VA.me;const opt=(v,l)=>`<button class="btn ${m.msg_privacy===v?'':'ghost'}" data-va2="mpSet" data-id="${v}">${l}</button>`;
-    sheet(`<h3>Message privacy</h3><div class="sbody"><p style="color:var(--muted)">Who can start a chat with you</p><div style="display:flex;gap:8px;flex-wrap:wrap">${opt('everyone','Everyone')}${opt('followers','My followers')}${opt('mutual','People I follow back')}${opt('nobody','Nobody')}</div><small style="color:var(--muted);display:block;margin-top:8px">Everyone: people you do not follow arrive as message requests. My followers: only people who follow you. People I follow back: only mutual followers, so someone who follows you needs you to follow them back first.</small><label style="display:flex;justify-content:space-between;padding:14px 0 4px"><span>Read receipts (blue ticks)</span><input type="checkbox" id="mp_r" ${m.read_receipts!==false?'checked':''} data-va2="mpRec"></label><label style="display:flex;justify-content:space-between;padding:8px 0"><span>Show when I am online</span><input type="checkbox" id="mp_o" ${m.show_online!==false?'checked':''} data-va2="mpOnl"></label><label style="display:flex;justify-content:space-between;padding:8px 0"><span>Show "Follow back" suggestions</span><input type="checkbox" ${SET.fbPrompt!==0?'checked':''} data-va2="mpFb"></label><small style="color:var(--muted)">If you turn read receipts off, you also cannot see when others read your messages.</small></div>`)}
+    sheet(`<h3>Message privacy</h3><div class="sbody"><p style="color:var(--muted)">Who can start a chat with you</p><div style="display:flex;gap:8px;flex-wrap:wrap">${opt('everyone','Everyone')}${opt('followers','My followers')}${opt('mutual','People I follow back')}${opt('nobody','Nobody')}</div><small style="color:var(--muted);display:block;margin-top:8px">Everyone: people you do not follow arrive as message requests. My followers: only people who follow you. People I follow back: only mutual followers, so someone who follows you needs you to follow them back first.</small><label style="display:flex;justify-content:space-between;padding:14px 0 4px"><span>Read receipts (blue ticks)</span><input type="checkbox" id="mp_r" ${m.read_receipts!==false?'checked':''} data-va2="mpRec"></label><button class="btn ghost" data-act="asOpen" style="width:100%;margin:6px 0">Active status: who can see it</button><label style="display:flex;justify-content:space-between;padding:8px 0"><span>Show "Follow back" suggestions</span><input type="checkbox" ${SET.fbPrompt!==0?'checked':''} data-va2="mpFb"></label><small style="color:var(--muted)">If you turn read receipts off, you also cannot see when others read your messages.</small></div>`)}
   else if(a==='mpSet'){await VA.setPrivacy({msg_privacy:id});closeSheet();toast('Saved')}
   else if(a==='reactivate'){await VA.deactivate(false);await VA.loadMe();closeSheet();toast('Welcome back! Your account is active')}
   else if(a==='reactNo'){closeSheet();await VA.signOut();S.hist=[];go('auth',{replace:1})}
@@ -2731,6 +2731,7 @@ function body(c,m){
   let h='';
   if(x.fw)h+='<div style="font-size:11px;opacity:.7">↪ Forwarded</div>';
   if(x.rt)h+=`<div data-goto="${x.rt}" style="border-left:3px solid #fff8;background:#0003;border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:12px;max-height:40px;overflow:hidden">${esc(quote(c,x.rt))}</div>`;
+  if(x.mt==='file'&&(x.mp||x.pending))return h+docCard(m[1],x);
   const cap=x.mt&&m[1]!==(x.vo?LABEL.once:LABEL[x.mt])?`<div style="margin-top:4px">${esc(m[1])}</div>`:'';
   if(x.pending)return h+`<div style="opacity:.8">Sending ${x.mt==='video'?'video':'photo'}…</div>`+cap;
   if(x.vo){
@@ -2775,7 +2776,7 @@ RENDER.chat=function(){
   const c=chat(),box=$q('#msgs'),f=$q('#chatf');if(!c||!box||!f)return;
   if(typed)$q('#cin').value=typed;
   const w=getWall();if(w){box.style.background=w.startsWith('data:')?`url("${w}") center/cover`:w;}
-  if(!f.querySelector('[data-mx=attach]'))f.querySelector('.field').insertAdjacentHTML('beforebegin','<button type="button" class="ib" data-mx="attach" aria-label="Send photo or video" style="font-size:24px">＋</button>');
+  if(!f.querySelector('[data-mx=attach]'))f.querySelector('.field').insertAdjacentHTML('beforebegin','<button type="button" class="ib" data-mx="attach" aria-label="Send photo or file" style="font-size:24px">＋</button>');
   const hd=$q('#s-chat .hd');if(hd&&!hd.querySelector('[data-act=chatMenu]'))hd.insertAdjacentHTML('beforeend',`<button class="ib" data-mx="opts" aria-label="Chat options">${ic('more',22)}</button>`);
   if(at!==null)box.scrollTop=at;
   paint(at!==null);selBar();replyBar();
@@ -2830,6 +2831,39 @@ async function sendMedia(){
   }catch(x){failed(c,m,x)}
 }
 
+/* ---------- documents ---------- */
+const DOC_EXT=['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv','rtf','odt','ods','odp','zip'];
+const extOf=n=>(String(n).split('.').pop()||'').toLowerCase();
+const size=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
+let doc=null;
+function docCard(name,x){
+  const icon={pdf:'📕',doc:'📘',docx:'📘',xls:'📗',xlsx:'📗',csv:'📗',ppt:'📙',pptx:'📙',zip:'🗜'}[extOf(name)]||'📄';
+  return`<div ${x.pending?'':`data-file="${esc(x.mp)}" data-name="${esc(name)}"`} style="display:flex;gap:10px;align-items:center;background:#0004;border-radius:12px;padding:10px;width:220px;max-width:100%"><span style="font-size:28px">${icon}</span><div style="min-width:0"><div style="overflow-wrap:anywhere;font-weight:600;font-size:13px">${esc(name)}</div><div style="font-size:11px;opacity:.75">${x.pending?'Sending…':extOf(name).toUpperCase()+' · Tap to download'}</div></div></div>`;
+}
+function askDoc(file){
+  closeSheet();
+  if(!DOC_EXT.includes(extOf(file.name)))return toast('This file type cannot be sent. Use PDF, Word, Excel, PowerPoint, text or ZIP');
+  if(file.size>20*1048576)return toast('The file is larger than 20 MB');
+  doc={file,chat:S.chatId};
+  sheet(`<h3>Send this file?</h3><div class="sbody" style="display:grid;gap:10px"><p style="margin:0;overflow-wrap:anywhere"><b>${esc(file.name)}</b><br>${size(file.size)}</p><button class="btn lg" data-mx="docSend">Send</button></div>`);
+}
+async function sendDoc(){
+  if(!doc||off())return;const d=doc;doc=null;closeSheet();
+  const c=CHATS.find(x=>x.id===d.chat);if(!c)return;
+  const name=d.file.name.slice(-150),rt=reply;reply=null;replyBar();
+  const m=push(c,name,{mp:'',mt:'file',vo:false,rt:rt||'',fw:false,pending:true});if(S.chatId===c.id)paint();
+  try{
+    const path=`${c.id}/${VA.user.id}/${rnd()}.${extOf(d.file.name)}`;
+    check(await sb().storage.from('chat').upload(path,d.file.slice(0,d.file.size,'application/octet-stream'),{contentType:'application/octet-stream'}));
+    settle(c,m,await insert({conversation_id:c.id,body:name,media_path:path,media_type:'file',reply_to:rt}));
+  }catch(x){failed(c,m,x)}
+}
+async function openDoc(path,name){
+  try{const d=check(await sb().storage.from('chat').createSignedUrl(path,300,{download:name}));
+    const a=document.createElement('a');a.href=d.signedUrl;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();toast('Downloading…');
+  }catch(e){toast(e.message)}
+}
+
 /* ---------- viewing ---------- */
 function viewer(url,video,once){
   const o=overlay('viewer',`<div style="padding:12px;display:flex;justify-content:space-between"><button data-mx="viewClose" style="color:#fff;font-size:22px" aria-label="Close">✕</button><span>${once?'① View once':''}</span></div><div style="flex:1;min-height:0;display:grid;place-items:center">${video?`<video src="${url}" controls autoplay playsinline ${once?'controlslist="nodownload noremoteplayback" disablepictureinpicture':''} style="max-width:100%;max-height:100%"></video>`:`<img src="${url}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:none">`}</div>`);
@@ -2877,9 +2911,10 @@ function wallSheet(){
 function optionRows(){const b=(k,l,red)=>`<button class="btn ghost lg" ${red?'style="color:#f87171"':''} data-mx="${k}">${l}</button>`;return b('wallOpen','🖼 Chat background')+b('selStart','☑ Select messages')+b('clearAsk','🗑 Delete all messages',1)}
 
 const run={
+  docSend:sendDoc,
   opts:()=>sheet(`<h3>Chat options</h3><div class="sbody" style="display:grid;gap:8px">${optionRows()}</div>`),
   attach:()=>{const l=(t,acc,cap)=>`<label class="btn ghost lg" style="display:block;text-align:center">${t}<input type="file" data-pick accept="${acc}" ${cap?'capture="environment"':''} hidden></label>`;
-    sheet(`<h3>Send</h3><div class="sbody" style="display:grid;gap:8px">${l('🖼 Photo from gallery','image/*')}${featOn('videos')?l('🎞 Video from gallery','video/mp4,video/webm,video/quicktime'):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎞 Video from gallery · Soon</button>'}${l('📷 Take photo','image/*',1)}${featOn('videos')?l('🎥 Record video','video/*',1):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎥 Record video · Soon</button>'}</div>`)},
+    sheet(`<h3>Send</h3><div class="sbody" style="display:grid;gap:8px">${l('🖼 Photo from gallery','image/*')}${featOn('videos')?l('🎞 Video from gallery','video/mp4,video/webm,video/quicktime'):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎞 Video from gallery · Soon</button>'}<label class="btn ghost lg" style="display:block;text-align:center">📄 Document or PDF<input type="file" data-doc accept="${DOC_EXT.map(e=>'.'+e).join(',')}" hidden></label>${l('📷 Take photo','image/*',1)}${featOn('videos')?l('🎥 Record video','video/*',1):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎥 Record video · Soon</button>'}</div>`)},
   once:b=>{if(!pick)return;pick.once=!pick.once;b.style.background=pick.once?'#7c3aed':'transparent';toast(pick.once?'View once is on':'View once is off')},
   compCancel:()=>{pick=null;closeOverlay('compose')},compSend:sendMedia,viewClose:()=>closeOverlay('viewer'),
   reply:(b,id)=>{closeSheet();reply=id;replyBar();const i=$q('#cin');if(i)i.focus()},
@@ -2922,10 +2957,12 @@ document.addEventListener('click',async e=>{
   if(selected){const id=b.dataset.mid;selected.has(id)?selected.delete(id):selected.add(id);selBar();paint(true);return}
   const q=t.closest('[data-goto]');if(q){const el=$q(`#msgs [data-mid="${q.dataset.goto}"]`);if(el)el.scrollIntoView({block:'center',behavior:'smooth'});return}
   const once=t.closest('[data-once]');if(once&&once.dataset.once)return openOnce(once.dataset.once);
+  const fl=t.closest('[data-file]');if(fl)return openDoc(fl.dataset.file,fl.dataset.name);
   const md=t.closest('[data-media]');if(md)try{viewer(await signed(md.dataset.media),md.dataset.type==='video')}catch(err){toast(err.message)}
 },true);
 document.addEventListener('change',e=>{
   const i=e.target;if(!i.matches||!i.files||!i.files[0])return;
+  if(i.matches('[data-doc]'))return askDoc(i.files[0]);
   if(i.matches('[data-pick]'))compose(i.files[0]);
   else if(i.id==='wallIn'){const img=new Image(),src=URL.createObjectURL(i.files[0]);img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(src);setWall(cv.toDataURL('image/jpeg',.75));closeSheet();RENDER.chat()};img.src=src}
 });
@@ -3257,6 +3294,67 @@ document.addEventListener('click',async e=>{
   }catch(x){toast(x.message)}
 });
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act="rmMedia"]'))postOrig=null},true);
+})();
+/* real "Active now" / "Active 5 min 12 sec ago", with the person's own privacy choice */
+(function(){
+if(typeof BE==='undefined'||!BE)return;
+let info=null,who='',at=0,busy=false;
+const ping=on=>{if(VA.user)VA.sb.rpc('presence_ping',{is_active:on}).then(()=>{},()=>{})};
+const visible=()=>document.visibilityState==='visible';
+setInterval(()=>{if(visible())ping(true)},20000);
+setTimeout(()=>{if(visible())ping(true)},2500);
+document.addEventListener('visibilitychange',()=>{ping(visible());at=0});
+window.addEventListener('pagehide',()=>ping(false));
+window.activeText=function(sec){
+  if(sec<60)return'Active '+sec+' sec ago';
+  if(sec<3600)return'Active '+Math.floor(sec/60)+' min '+(sec%60)+' sec ago';
+  if(sec<86400)return'Active '+Math.floor(sec/3600)+' hr '+Math.floor(sec%3600/60)+' min ago';
+  if(sec<30*86400){const d=Math.floor(sec/86400);return'Active '+d+(d===1?' day ago':' days ago')}
+  return'Active long ago';
+};
+function paint(){
+  if(S.scr!=='chat')return;const el=document.getElementById('chstat');if(!el||/typing|recording/i.test(el.textContent))return;
+  const c=CHATS.concat(REQS).find(x=>x.id===S.chatId);if(!c||c.type!=='chat'||!c.uid)return;
+  let t='';
+  if(who===c.uid&&info){
+    if(info.online&&Date.now()-at<30000)t='Active now';
+    else if(info.exact&&info.ago!=null)t=activeText(info.ago+Math.floor((Date.now()-at)/1000));
+    else t='Active recently';
+  }
+  if(el.textContent!==t)el.textContent=t;
+  el.style.color=t==='Active now'?'var(--ok)':'var(--muted)';
+  if(!busy&&visible()&&(who!==c.uid||Date.now()-at>10000)){
+    busy=true;const uid=c.uid;
+    VA.sb.rpc('get_presence',{uid}).then(r=>{busy=false;who=uid;at=Date.now();info=r.error?null:(r.data&&r.data[0])||null},()=>{busy=false;who=uid;at=Date.now();info=null});
+  }
+}
+setInterval(paint,1000);
+
+/* choice of who can see it */
+const AUD=[['everyone','Everyone'],['followers','Only my followers'],['following','Only people I follow'],['nobody','Nobody']];
+async function settings(){
+  const r=await VA.sb.from('presence').select('audience,exact').eq('user_id',S.myId).maybeSingle();
+  if(r.error){toast('Could not open: '+r.error.message);return}
+  const d=r.data||{audience:'everyone',exact:true};
+  sheet(`<h3>Active status</h3><div class="sbody" style="display:grid;gap:12px;padding-bottom:16px">
+  <label>Who can see when I am active<select id="asAud" class="sin" style="width:100%;margin-top:6px;padding:10px;background:var(--surface2);color:var(--fg);border-radius:10px">${AUD.map(a=>`<option value="${a[0]}" ${d.audience===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
+  <label style="display:flex;justify-content:space-between;gap:10px"><span>Show my exact last active time</span><input type="checkbox" id="asExact" ${d.exact?'checked':''}></label>
+  <button class="btn lg" data-act="asSave">Save</button></div>`);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-act="asOpen"],[data-act="asSave"]');if(!b)return;
+  try{
+    if(b.dataset.act==='asOpen')return await settings();
+    const audience=document.getElementById('asAud').value,exact=document.getElementById('asExact').checked;
+    const r=await VA.sb.from('presence').upsert({user_id:S.myId,audience,exact});
+    if(r.error)throw r.error;closeSheet();toast('Active status saved');
+  }catch(x){toast('Could not save: '+x.message)}
+});
+const rm=RENDER.messages;
+RENDER.messages=function(){rm.apply(this,arguments);
+  const hd=document.querySelector('#s-messages .hd');
+  if(hd&&!hd.querySelector('[data-act="asOpen"]'))hd.insertAdjacentHTML('beforeend','<button class="chip" data-act="asOpen" style="white-space:nowrap">● Active status</button>');
+};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
