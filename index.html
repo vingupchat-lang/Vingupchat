@@ -3299,30 +3299,35 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[da
 (function(){
 if(typeof BE==='undefined'||!BE)return;
 let info=null,who='',at=0,busy=false;
-const ping=on=>{if(VA.user)VA.sb.rpc('presence_ping',{is_active:on}).then(()=>{},()=>{})};
+let token='';
+const ping=on=>{if(!VA.user)return;
+  if(!on&&token){try{fetch(VA.sb.supabaseUrl+'/rest/v1/rpc/presence_ping',{method:'POST',keepalive:true,headers:{apikey:VA.sb.supabaseKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{"is_active":false}'}).catch(()=>{});return}catch(e){}}
+  VA.sb.rpc('presence_ping',{is_active:on}).then(()=>{},()=>{});
+  try{VA.sb.auth.getSession().then(r=>{token=(r.data&&r.data.session&&r.data.session.access_token)||''},()=>{})}catch(e){}
+};
 const visible=()=>document.visibilityState==='visible';
 setInterval(()=>{if(visible())ping(true)},20000);
 setTimeout(()=>{if(visible())ping(true)},2500);
 document.addEventListener('visibilitychange',()=>{ping(visible());at=0});
 window.addEventListener('pagehide',()=>ping(false));
 window.activeText=function(sec){
-  if(sec<60)return'Active '+sec+' sec ago';
-  if(sec<3600)return'Active '+Math.floor(sec/60)+' min '+(sec%60)+' sec ago';
-  if(sec<86400)return'Active '+Math.floor(sec/3600)+' hr '+Math.floor(sec%3600/60)+' min ago';
-  if(sec<30*86400){const d=Math.floor(sec/86400);return'Active '+d+(d===1?' day ago':' days ago')}
-  return'Active long ago';
+  if(sec<60)return'Last active '+sec+' sec ago';
+  if(sec<3600)return'Last active '+Math.floor(sec/60)+' min '+(sec%60)+' sec ago';
+  if(sec<86400)return'Last active '+Math.floor(sec/3600)+' hr '+Math.floor(sec%3600/60)+' min ago';
+  if(sec<30*86400){const d=Math.floor(sec/86400);return'Last active '+d+(d===1?' day ago':' days ago')}
+  return'Last active long ago';
 };
 function paint(){
   if(S.scr!=='chat')return;const el=document.getElementById('chstat');if(!el||/typing|recording/i.test(el.textContent))return;
   const c=CHATS.concat(REQS).find(x=>x.id===S.chatId);if(!c||c.type!=='chat'||!c.uid)return;
   let t='';
   if(who===c.uid&&info){
-    if(info.online&&Date.now()-at<30000)t='Active now';
+    if(info.online&&Date.now()-at<30000)t='Online';
     else if(info.exact&&info.ago!=null)t=activeText(info.ago+Math.floor((Date.now()-at)/1000));
-    else t='Active recently';
+    else t='Offline';
   }
   if(el.textContent!==t)el.textContent=t;
-  el.style.color=t==='Active now'?'var(--ok)':'var(--muted)';
+  el.style.color=t==='Online'?'var(--ok)':'var(--muted)';
   if(!busy&&visible()&&(who!==c.uid||Date.now()-at>10000)){
     busy=true;const uid=c.uid;
     VA.sb.rpc('get_presence',{uid}).then(r=>{busy=false;who=uid;at=Date.now();info=r.error?null:(r.data&&r.data[0])||null},()=>{busy=false;who=uid;at=Date.now();info=null});
@@ -3331,21 +3336,23 @@ function paint(){
 setInterval(paint,1000);
 
 /* choice of who can see it */
-const AUD=[['everyone','Everyone'],['followers','Only my followers'],['following','Only people I follow'],['nobody','Nobody']];
+const AUD=[['everyone','Everyone'],['followers','Only my followers'],['following','Only people I follow']];
 async function settings(){
   const r=await VA.sb.from('presence').select('audience,exact').eq('user_id',S.myId).maybeSingle();
   if(r.error){toast('Could not open: '+r.error.message);return}
   const d=r.data||{audience:'everyone',exact:true};
-  sheet(`<h3>Active status</h3><div class="sbody" style="display:grid;gap:12px;padding-bottom:16px">
-  <label>Who can see when I am active<select id="asAud" class="sin" style="width:100%;margin-top:6px;padding:10px;background:var(--surface2);color:var(--fg);border-radius:10px">${AUD.map(a=>`<option value="${a[0]}" ${d.audience===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
-  <label style="display:flex;justify-content:space-between;gap:10px"><span>Show my exact last active time</span><input type="checkbox" id="asExact" ${d.exact?'checked':''}></label>
-  <button class="btn lg" data-act="asSave">Save</button></div>`);
+  const on=d.audience!=='nobody';
+  sheet(`<h3>Active status</h3><div class="sbody" style="display:grid;gap:14px;padding-bottom:16px">
+  <label style="display:flex;justify-content:space-between;gap:10px;font-weight:700"><span>Show when I am online</span><input type="checkbox" id="asOn" ${on?'checked':''} style="width:22px;height:22px"></label>
+  <label>Who can see it<select id="asAud" style="width:100%;margin-top:6px;padding:10px;background:var(--surface2);color:var(--fg);border-radius:10px">${AUD.map(a=>`<option value="${a[0]}" ${d.audience===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
+  <label style="display:flex;justify-content:space-between;gap:10px"><span>Show my last active time</span><input type="checkbox" id="asExact" ${d.exact?'checked':''} style="width:22px;height:22px"></label>
+  <button class="btn lg" data-act="asSave">Save</button><small style="color:var(--muted);text-align:center">App version 27 Dec</small></div>`);
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('[data-act="asOpen"],[data-act="asSave"]');if(!b)return;
   try{
     if(b.dataset.act==='asOpen')return await settings();
-    const audience=document.getElementById('asAud').value,exact=document.getElementById('asExact').checked;
+    const audience=document.getElementById('asOn').checked?document.getElementById('asAud').value:'nobody',exact=document.getElementById('asExact').checked;
     const r=await VA.sb.from('presence').upsert({user_id:S.myId,audience,exact});
     if(r.error)throw r.error;closeSheet();toast('Active status saved');
   }catch(x){toast('Could not save: '+x.message)}
@@ -3401,6 +3408,27 @@ VA.signOut=async function(){
     if(sub){await Promise.race([VA.fn('notify-user',{action:'unsubscribe',endpoint:sub.endpoint}),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});await sub.unsubscribe()}
   }catch(x){}
   on=false;return out.apply(this,arguments);
+};
+})();
+/* chat list: no sample chats, and messages you deleted never come back in the preview */
+(function(){
+if(typeof BE==='undefined'||!BE)return;
+CHATS.length=0;
+const base=VA.conversations;
+VA.conversations=async function(){
+  const list=await base.apply(this,arguments);
+  await Promise.all(list.filter(c=>c.last).map(async c=>{
+    try{
+      const q=await VA.sb.from('messages').select('id,body,created_at,sender_id').eq('conversation_id',c.id).order('created_at',{ascending:false}).limit(60);
+      if(q.error||!q.data)return;
+      const ids=q.data.map(m=>m.id);if(!ids.length){c.last=undefined;c.un=0;return}
+      const h=await VA.sb.from('message_hidden').select('message_id').eq('user_id',VA.user.id).in('message_id',ids);
+      if(h.error)return;
+      const hid=new Set((h.data||[]).map(x=>x.message_id)),seen=q.data.filter(m=>!hid.has(m.id));
+      c.last=seen[0];c.un=Math.min(c.un,seen.filter(m=>m.sender_id!==VA.user.id).length);
+    }catch(e){}
+  }));
+  return list.sort((x,y)=>new Date(y.last?y.last.created_at:0)-new Date(x.last?x.last.created_at:0));
 };
 })();
 </script>
