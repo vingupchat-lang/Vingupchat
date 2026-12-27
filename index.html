@@ -480,6 +480,7 @@ RENDER.reels=()=>{
 };
 function trendingCover(){
   const el=$('#s-reels');if(!el)return;const old=el.querySelector('.soonc');if(old)old.remove();if(featOn('trending'))return;
+  if(window.RC&&window.VA&&VA.on&&!trendingCover.busy){trendingCover.busy=1;RC.load().then(async()=>{if(!featOn('trending'))return;await hydrate();if(S.scr==='reels')RENDER.reels()}).catch(()=>{}).then(()=>{trendingCover.busy=0})}
   el.querySelectorAll('video').forEach(v=>v.pause());
   el.insertAdjacentHTML('beforeend','<div class="soonc" style="position:absolute;inset:0 0 72px 0;background:var(--bg);z-index:30;display:grid;place-items:center;text-align:center;padding:30px"><div><div style="font-size:46px">🎬</div><h2 style="margin:8px 0 6px;font:800 24px var(--disp)">Trending</h2><p style="color:var(--muted);margin:0 0 18px;line-height:1.4">Coming soon. We are getting the music and video licences ready.</p><button class="btn" data-act="go" data-id="home">Back to Home</button></div></div>');
 }
