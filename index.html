@@ -4087,6 +4087,7 @@ window.openRecorder=async function(hint){
     <input id="sttag" placeholder="Tag people: type a name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:0;background:#222;color:#fff;margin:3px 0"><div id="stfound"></div><div id="sttags"></div>
     ${slider('cover','Cover picture',0,total(P),P.cover<0?total(P)/2:P.cover,.1)}
     <select data-k="vis" style="width:100%;padding:10px;border-radius:10px;background:#222;color:#fff;border:0;margin:3px 0"><option value="Public" ${P.vis==='Public'?'selected':''}>Everyone can see</option><option value="Followers" ${P.vis==='Followers'?'selected':''}>Only followers</option></select>
+    <select data-k="cm" style="width:100%;padding:10px;border-radius:10px;background:#222;color:#fff;border:0;margin:3px 0"><option value="on" ${P.cm!=='off'?'selected':''}>Comments: On</option><option value="off" ${P.cm==='off'?'selected':''}>Comments: Off</option></select>
     <label style="display:flex;gap:9px;font-size:13px;margin:8px 0;align-items:flex-start"><input type="checkbox" id="stok" style="margin-top:2px"><span>This is my own video and voice. It has no film, TV or song clips. I accept the Copyright policy.</span></label>
     <div style="margin-bottom:8px">${chip('s48',P.story48?'Story stays 48 hours':'Story stays 24 hours',!!P.story48,'id="st48"')}</div>
     <div style="display:flex;gap:8px"><button class="btn" data-s="post" style="flex:1">Post</button><button class="btn" data-s="story" style="flex:1">Story</button>${featOn('trending')?'<button class="btn" data-s="reel" style="flex:1">Trending</button>':''}</div>
@@ -4110,6 +4111,7 @@ window.openRecorder=async function(hint){
       const credits=[...new Set(P.tracks.filter(t=>t.credit).map(t=>'🎵 '+t.credit))].join('\n');
       const text=[P.caption.trim(),credits,tags,P.place.trim()?'📍 '+P.place.trim():'',P.tagged.map(t=>'@'+t.username).join(' ')].filter(Boolean).join('\n');
       const pid=await VA.createPost({text,file,mediaType:'video',visibility:P.vis,kind});
+      if(kind!=='story'&&P.cm==='off'){const u=await VA.sb.from('posts').update({comments_off:true}).eq('id',pid).then(r=>r,e=>({error:e}));if(u.error)toast('Posted, but comments are still on. Run the comments SQL.')}
       if(kind==='story'&&P.story48)try{await VA.sb.from('posts').update({expires_at:new Date(Date.now()+1728e5).toISOString()}).eq('id',pid)}catch(e){}
       const libIds=[...new Set(P.tracks.filter(t=>t.lib).map(t=>t.lib))];if(libIds.length)try{await VA.sb.from('audio_uses').insert(libIds.map(id=>({track_id:id,user_id:VA.user.id})))}catch(e){}
       if(cov)try{const url=await VA.upload(cov);await VA.sb.from('posts').update({thumb_url:url}).eq('id',pid)}catch(e){}
@@ -4468,7 +4470,7 @@ window.openRecorder=async function(hint){
     if(e.target.id==='stpos'){pause();T=+val;pos();still();return}
     if(!k)return;pause();
     if(k==='zoom'){stream&&stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:+val}]}).catch(()=>{});return}
-    if(['caption','tags','place','vis'].includes(k)){P[k]=val;autosave();return}
+    if(['caption','tags','place','vis','cm'].includes(k)){P[k]=val;autosave();return}
     if(k==='cvol'){at(T).c.vol=+val;autosave();return}
     if(k==='freeze'){const p=at(T);p.c.freeze=+val;T=p.o}
     else if(k==='start'||k==='end'){const p=at(T),c=p.c;if(k==='start')c.start=clamp(+val,0,c.end-.3);else c.end=clamp(+val,c.start+.3,c.dur);T=p.o+(k==='end'?Math.max(0,len(c)-.05):0)}
@@ -4841,6 +4843,32 @@ go=function(id,o,push){if(window.closeStudio&&id!=='camera'&&id!==S.scr)window.c
     const d=document.createElement('div');d.id='capideas';d.style.cssText='display:flex;gap:8px;overflow-x:auto;padding:0 12px 4px;flex:none';
     IDEAS.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='color:#fff;background:#241a3d;border-radius:18px;padding:7px 12px;white-space:nowrap;font-size:13px';b.onclick=ev=>{ev.stopPropagation();c.value=t};d.appendChild(b)});
     c.parentElement.before(d)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script>
+/* comments on/off: the person who posted chooses */
+(()=>{
+  if(!window.VA||!VA.on)return;
+  const open=window.commentsSheet;
+  window.commentsSheet=function(kind,id){
+    open(kind,id);
+    const key=kind+':'+id,form=()=>document.querySelector(`[data-cform="${key}"]`);
+    VA.sb.from('posts').select('user_id,comments_off').eq('id',id).maybeSingle().then(r=>{
+      const f=form(),d=r&&r.data;if(!f||r.error||!d||typeof d.comments_off!=='boolean')return;
+      const list=f.parentNode.querySelector('#cl');if(!list||f.parentNode.querySelector('#cmsw'))return;
+      if(d.comments_off){list.innerHTML='<div class="ls" style="color:var(--muted)">Comments are turned off.</div>';f.style.display='none';const h=f.parentNode.querySelector('h3');if(h)h.textContent='Comments off'}
+      if(d.user_id!==S.myId)return;
+      const b=document.createElement('button');b.id='cmsw';b.type='button';b.className='btn ghost';b.style.cssText='margin:4px 16px';
+      b.textContent=d.comments_off?'Turn comments on':'Turn comments off';
+      b.onclick=async()=>{b.disabled=true;
+        const u=await VA.sb.from('posts').update({comments_off:!d.comments_off}).eq('id',id);
+        if(u.error){b.disabled=false;toast(u.error.message);return}
+        toast(d.comments_off?'Comments turned on':'Comments turned off');
+        const o=(kind==='post'?posts:reels).find(x=>x.id==id);if(o){o._cl=0;o[kind==='post'?'cm':'c']=[]}
+        window.commentsSheet(kind,id)};
+      list.parentNode.insertBefore(b,list)
+    },()=>{})
+  };
 })();
 </script>
 </body></html>
