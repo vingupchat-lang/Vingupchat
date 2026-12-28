@@ -2608,7 +2608,7 @@ async function inviteSheet(){
 }
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mqs'){_mq=e.target.value;const l=document.getElementById('mlist');if(l){const keep=_mq;musicSheet();const i=document.getElementById('mqs');if(i)i.value=keep}}});
 document.addEventListener('input',e=>{if(BE&&e.target&&e.target.id==='cin'){const n=Date.now();if(n-(S._tp||0)>2000){S._tp=n;VA.typing(S.chatId)}}});
-document.addEventListener('change',e=>{const i=e.target;if(!i||i.type!=='file'||!i.files||!i.files.length||i.hasAttribute('data-doc'))return;
+document.addEventListener('change',e=>{const i=e.target;if(!i||i.type!=='file'||!i.files||!i.files.length||i.hasAttribute('data-doc')||i.vgApp)return;
   if(window.VA&&VA.on?VA.isAdmin():false)return;
   const fl=[...i.files],isA=f=>/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$/i.test(f.name),isV=f=>!isA(f)&&(/^video\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i.test(f.name));
   const stop=m=>{e.stopImmediatePropagation();i.value='';if(m)toast(m)};
@@ -2821,7 +2821,7 @@ function compose(file){
   if(video&&!['video/mp4','video/webm','video/quicktime'].includes(file.type))return toast('This video format is not supported');
   if(file.size>50*1048576)return toast('The file is larger than 50 MB');
   const url=URL.createObjectURL(file);pick={file,video,once:false,chat:S.chatId};
-  const o=overlay('compose',`<div style="padding:12px;display:flex"><button data-mx="compCancel" style="color:#fff;font-size:22px" aria-label="Cancel">✕</button></div><div style="flex:1;min-height:0;display:grid;place-items:center">${video?`<video src="${url}" controls playsinline style="max-width:100%;max-height:100%"></video>`:`<img src="${url}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">`}</div>
+  const o=overlay('compose',`<div style="padding:12px;display:flex"><button data-mx="compCancel" style="color:#fff;font-size:22px" aria-label="Cancel">✕</button></div><div style="flex:1;min-height:0;position:relative;overflow:hidden">${video?`<video src="${url}" controls playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video>`:`<img src="${url}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">`}</div>
    <div style="padding:10px 12px 20px;display:flex;gap:8px;align-items:center"><button data-mx="once" aria-label="View once" style="width:44px;height:44px;border-radius:22px;border:2px solid #fff;color:#fff;font-weight:800;flex:none">1</button><input id="capin" maxlength="1000" placeholder="Add a caption…" autocomplete="off" style="flex:1;min-width:0;height:44px;border-radius:22px;background:#222;color:#fff;border:0;padding:0 16px"><button data-mx="compSend" style="height:44px;padding:0 18px;border-radius:22px;background:#7c3aed;color:#fff;font-weight:700">Send</button></div>`);
   o._url=url;
 }
@@ -3692,6 +3692,7 @@ window.openRecorder=async function(hint){
   if(document.getElementById('recbox'))return;
   if(!navigator.mediaDevices){toast('The camera is not supported in this browser');return}
   stopCam();
+  const chatTo=window.vgChat||null;window.vgChat=null;
   /* hide the browser bars while the studio is open */
   let wentFull=false;const root=document.documentElement;
   if(!document.fullscreenElement&&root.requestFullscreen&&matchMedia('(pointer:coarse)').matches)try{root.requestFullscreen({navigationUI:'hide'}).then(()=>wentFull=true,()=>{})}catch(e){}
@@ -3936,7 +3937,7 @@ window.openRecorder=async function(hint){
       <button data-s="shoot" aria-label="Capture" style="width:76px;height:76px;border-radius:50%;border:5px solid #c026d3;background:${live?'#fff':kind==='video'?'#ef4444':'#fff'};box-shadow:inset 0 0 0 3px #fff">${live?'<span style="display:inline-block;width:24px;height:24px;background:#ef4444;border-radius:5px"></span>':''}</button>
       <button data-s="flipcam" style="width:80px;display:grid;gap:3px;justify-items:center;font-size:11px;font-weight:600;color:#fff;visibility:${live?'hidden':'visible'}">${ic('flip',30)}Flip</button></div>
     <div style="text-align:center;font-size:12px;font-weight:600;margin:5px 0">${live?'Recording… tap to stop':kind==='video'?'Tap to record':'Tap to take a photo'}</div>
-    ${live?'':`<div style="display:flex;justify-content:space-between;gap:2px">${MODES.map(m=>`<button data-s="mode-${m}" style="padding:7px 9px;border-radius:16px;font-size:12px;font-weight:700;color:#fff;background:${mode===m?'#fff3':'none'};opacity:${mode===m?1:.7}">${m}</button>`).join('')}</div>`}`;
+    ${live?'':chatTo?'<div style="text-align:center;font-size:12px;font-weight:700;padding:6px">Sending to this chat</div>':`<div style="display:flex;justify-content:space-between;gap:2px">${MODES.map(m=>`<button data-s="mode-${m}" style="padding:7px 9px;border-radius:16px;font-size:12px;font-weight:700;color:#fff;background:${mode===m?'#fff3':'none'};opacity:${mode===m?1:.7}">${m}</button>`).join('')}</div>`}`;
   }
   async function takeDraft(){if(!draft)return;P={...fresh(),...draft};draft=null;for(const c of P.clips)await element(c);await loadBg();kind='video';side();look();camBar()}
   async function photo(){
@@ -3952,6 +3953,7 @@ window.openRecorder=async function(hint){
   /* the camera closes, the photo editor opens, then the photo goes to a post or a story */
   async function usePhoto(file){
     if(featOn('videos')&&window.MediaRecorder&&(pm||(P.tracks.length&&!P.clips.length)))return photoClip(file);
+    if(chatTo){close(false,true);try{const out=window.PhotoEdit?await PhotoEdit(file):file;if(!out){window.vgChat=chatTo;openRecorder();return}window.vgChatSend(out,'')}catch(e){toast(e.message)}return}
     const to=mode;close(false,true);
     try{const out=window.PhotoEdit?await PhotoEdit(file):file;
       if(!out){openRecorder();return}
@@ -4077,6 +4079,7 @@ window.openRecorder=async function(hint){
   /* ---------- publish ---------- */
   function publishScreen(){
     screen='pub';pause();stopJob();
+    if(chatTo){box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><button data-s="back" style="font-size:16px;color:#fff">← Edit</button><b>Send to chat</b><span style="width:48px"></span></div><div style="flex:1;min-height:0;display:flex;justify-content:center"><canvas id="stc" style="max-width:100%;max-height:100%"></canvas></div><div style="padding:8px 14px 14px"><label style="display:flex;gap:9px;font-size:13px;margin:8px 0;align-items:flex-start"><input type="checkbox" id="stok" style="margin-top:2px"><span>This is my own video and voice. It has no film, TV or song clips. I accept the Copyright policy.</span></label><button class="btn" data-s="chatsend" style="width:100%">Next: caption and send</button><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-s="draft" style="flex:1">Save draft</button><button class="btn ghost" data-s="discard" style="flex:1">Delete</button></div></div>`;T=P.cover<0?total(P)/2:Math.min(P.cover,total(P));still();return}
     box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><button data-s="back" style="font-size:16px;color:#fff">← Edit</button><b>Publish</b><span style="width:48px"></span></div>
     <div style="flex:1;min-height:0;display:flex;justify-content:center"><canvas id="stc" style="max-width:100%;max-height:100%"></canvas></div>
     <div id="stpub" style="padding:8px 14px 14px;max-height:62%;overflow-y:auto">
@@ -4100,6 +4103,7 @@ window.openRecorder=async function(hint){
       else{if(!canRender)throw new Error('This browser cannot apply edits');file=await render(v=>{const bar=$q('#stbar');if(bar){bar.value=v;$q('#stpct').textContent='Processing '+Math.round(v*100)+'%'}})}
       if(!file){busy=false;cover.remove();still();return}
       if(file.size>50*1024*1024)throw new Error('Video is too big. Choose 720p or make it shorter');
+      if(kind==='chat'){const cr=[...new Set(P.tracks.filter(x=>x.credit).map(x=>'🎵 '+x.credit))].join(' ');close(true);try{await drop()}catch(e){}window.vgChatSend(file,cr);return}
       const cov=await makeCover().catch(()=>null);
       $q('#stpct').textContent='Uploading…';$q('#stbar').removeAttribute('value');cover.querySelector('button').hidden=true;
       const tags=P.tags.split(/[\s,#]+/).filter(Boolean).map(t=>'#'+t).join(' ');
@@ -4529,6 +4533,7 @@ window.openRecorder=async function(hint){
     if(a==='draft'){save().then(()=>toast('Draft saved on this phone')).catch(()=>toast('Could not save draft'));return}
     if(a==='discard'){if(confirm('Delete this video and draft?')){clearTimeout(saveT);drop();close(true)}return}
     if(a==='post'||a==='story'||a==='reel')return publish(a);
+    if(a==='chatsend')return publish('chat');
     if(a==='publish')return publishScreen();
     if(a==='play')return preview();
     pause();
@@ -4794,6 +4799,48 @@ go=function(id,o,push){if(window.closeStudio&&id!=='camera'&&id!==S.scr)window.c
     let t;i.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=i.value.trim();if(!q)return show(known.slice(0,20));
       const r=await VA.search(q);const a=r.filter(x=>x.id!==S.myId&&!SET.blocked[x.id]);a.forEach(x=>putUser(x));if(i.value.trim()===q)l.innerHTML=a.map(row).join('')||'<p style="color:var(--muted)">No one found.</p>'},300)}}
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="newChat"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();newChat()},true);
+})();
+</script>
+<script>
+/* Vingup Flame: days in a row that both people in a chat sent a message */
+(()=>{if(!(window.VA&&VA.on))return;
+  let F={},at=0,busy=false;
+  const tag=id=>{const f=F[id];if(!f||f.days<2)return null;const e=document.createElement('span');e.className='vgflame';e.textContent=' 🔥'+f.days+(f.at_risk?' ⏳':'');e.style.cssText='font-size:13px;font-weight:700;color:#fb923c;white-space:nowrap;cursor:pointer';
+    e.title='Vingup Flame';e.onclick=ev=>{ev.stopPropagation();ev.preventDefault();toast(f.at_risk?f.days+'-day Flame. Both of you need to send a message before midnight':f.days+'-day Flame. Keep chatting every day')};return e};
+  function paint(){document.querySelectorAll('.vgflame').forEach(e=>e.remove());
+    document.querySelectorAll('#chatlist [data-act="chat"]').forEach(r=>{const b=r.querySelector('.mid b'),t=tag(r.dataset.id);if(b&&t)b.appendChild(t)});
+    if(S.scr==='chat'){const b=document.querySelector('#s-chat .hd b'),t=tag(S.chatId);if(b&&t)b.appendChild(t)}}
+  async function load(force){if(!VA.user||busy||(!force&&Date.now()-at<20000))return;busy=true;
+    try{const{data,error}=await VA.sb.rpc('chat_flames');if(!error){F={};(data||[]).forEach(x=>F[x.conversation_id]=x);at=Date.now();paint()}}catch(e){}busy=false}
+  const _l=chatList;chatList=function(){_l.apply(this,arguments);paint();load()};
+  const _c=RENDER.chat;RENDER.chat=function(){_c.apply(this,arguments);paint();load()};
+  setInterval(()=>{if(!document.hidden&&(S.scr==='messages'||S.scr==='chat'))load()},30000);
+})();
+</script>
+<script>
+/* Vingup photo studio inside chat: camera, editor (filters, crop, text, stickers, draw), caption ideas */
+(()=>{
+  const forward=file=>{const i=document.createElement('input');i.type='file';i.setAttribute('data-pick','');i.hidden=true;i.dataset.done='1';i.vgApp=true;document.body.appendChild(i);
+    const d=new DataTransfer();d.items.add(file);i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}));i.remove()};
+  async function edit(file){closeSheet();try{const out=await PhotoEdit(file);if(out)forward(out instanceof File?out:new File([out],'photo.jpg',{type:out.type||'image/jpeg'}))}catch(e){toast(e.message)}}
+  document.addEventListener('change',e=>{const i=e.target;if(!i.matches||!i.matches('[data-pick]')||i.dataset.done||!i.files||!i.files[0])return;
+    const f=i.files[0];if(!f.type.startsWith('image/')||f.type==='image/gif'||!window.PhotoEdit)return;
+    e.stopImmediatePropagation();i.value='';edit(f)},true);
+
+  window.vgChatSend=(file,caption)=>{const type=(file.type||'').split(';')[0]||'video/webm';const ext={'video/mp4':'mp4','video/webm':'webm','image/jpeg':'jpg','image/png':'png'}[type]||'bin';
+    forward(new File([file],'vingup.'+ext,{type}));if(caption){const c=document.getElementById('capin');if(c)c.value=caption}};
+  document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('label');if(!l||S.scr!=='chat')return;
+    if(!l.querySelector('input[data-pick][capture]'))return;
+    e.preventDefault();e.stopImmediatePropagation();closeSheet();window.vgChat=S.chatId;openRecorder()},true);
+  /* one camera button in the chat menu, for photo and video */
+  new MutationObserver(()=>{if(S.scr!=='chat')return;const body=document.querySelector('#bd .sbody');if(!body||body.dataset.vg||!body.querySelector('input[data-doc]'))return;body.dataset.vg=1;
+    const photo=body.querySelector('input[data-pick][capture][accept="image/*"]');if(!photo)return;const l=photo.closest('label');l.firstChild.textContent='📷 Vingup Camera: photo and video';
+    [...body.children].forEach(el=>{if(el!==l&&/Record video/.test(el.textContent))el.remove()})}).observe(document.body,{childList:true,subtree:true});
+  const IDEAS=['Good morning ☀️','Look at this 😄','Miss you 💜','Guess where I am 📍','శుభోదయం','सुप्रभात'];
+  new MutationObserver(()=>{const c=document.getElementById('capin');if(!c||document.getElementById('capideas'))return;
+    const d=document.createElement('div');d.id='capideas';d.style.cssText='display:flex;gap:8px;overflow-x:auto;padding:0 12px 4px;flex:none';
+    IDEAS.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='color:#fff;background:#241a3d;border-radius:18px;padding:7px 12px;white-space:nowrap;font-size:13px';b.onclick=ev=>{ev.stopPropagation();c.value=t};d.appendChild(b)});
+    c.parentElement.before(d)}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
