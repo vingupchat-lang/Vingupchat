@@ -11,6 +11,7 @@
 #chatf{gap:4px!important}#chatf .field{min-width:0}#chatf input{min-width:0;width:100%}#chatf>button{flex:none}
 </style>
 <script src="config.js"></script>
+<script>window.VG_HASH=location.hash</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="vingup-api.js"></script>
 <script src="vingup-admin.js"></script>
@@ -378,7 +379,7 @@ const CHATS=[
 ];
 const EXP=[['lake','Travel','Mountain lake',24],['neon','Music','Neon beats',31],['temple','Travel','Temple reflections',18],['flower','Nature','Spring bloom',12],['coffee','Food','Morning brew',9],['hike','Sports','Summit sunrise',44],['city','Trending','City after dark',52],['food','Food','Brunch table',16],['sunset','Nature','Golden hour',27]];
 const NOTI=[['riya','liked your post','2m'],['arjun','started following you','15m'],['sneha','commented: Love this!','1h'],['music','posted a new video','3h'],['karan','mentioned you in a comment','5h']];
-const SOUNDS=['Original Audio','Trending Beats','Chill Mix','Desi Lo-fi','Bollywood Remix','Acoustic Morning'];
+const SOUNDS=['Original Audio','Trending Beats','Chill Mix','Desi Lo-fi','Dance Remix','Acoustic Morning'];
 const FILT=[['Normal','none'],['Mono','grayscale(1)'],['Warm','sepia(.55) saturate(1.4)'],['Vivid','saturate(1.9)'],['Cool','hue-rotate(35deg) saturate(1.2)'],['Drama','contrast(1.4) brightness(.9)']];
 const TX={en:{Home:'Home',Explore:'Explore',Messages:'Messages',Profile:'Profile',Follow:'Follow',Following:'Following',Subscribe:'Subscribe',Subscribed:'Subscribed'},
 hi:{Home:'होम',Explore:'खोजें',Messages:'संदेश',Profile:'प्रोफ़ाइल',Follow:'फ़ॉलो',Following:'फ़ॉलोइंग',Subscribe:'सब्सक्राइब',Subscribed:'सब्सक्राइब्ड'},
@@ -578,9 +579,9 @@ RENDER.create=()=>{
   ${c.poll?`<div style="display:grid;gap:8px;margin-top:10px"><label class="field"><input id="po1" placeholder="Option 1" value="${esc(c.o1||'')}"></label><label class="field"><input id="po2" placeholder="Option 2" value="${esc(c.o2||'')}"></label></div>`:''}</div>
   <div style="padding:10px 16px 16px;border-top:1px solid var(--line)"><div style="display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px;text-align:center;font-size:11.5px;color:var(--muted)">
   <label style="cursor:pointer;display:grid;gap:4px;justify-items:center"><input type="file" id="fimg" accept="image/*" hidden><span style="color:#4ade80">${ic('image',26)}</span>Photo</label>
-  ${(window.VA&&VA.on?VA.isAdmin():featOn('videos'))?`<label style="cursor:pointer;display:grid;gap:4px;justify-items:center"><input type="file" id="fvid" accept="video/*" hidden><span style="color:#a78bfa">${ic('video',26)}</span>Video</label>`:`<button data-act="toast" data-id="Gallery video upload is coming soon" style="display:grid;gap:4px;justify-items:center;color:var(--muted)"><span style="color:#a78bfa;opacity:.5">${ic('video',26)}</span>Gallery video · Soon</button>`}
+  ${galVid()?`<label style="cursor:pointer;display:grid;gap:4px;justify-items:center"><input type="file" id="fvid" accept="video/*" hidden><span style="color:#a78bfa">${ic('video',26)}</span>Video</label>`:`<button data-act="toast" data-id="Gallery video upload is coming soon" style="display:grid;gap:4px;justify-items:center;color:var(--muted)"><span style="color:#a78bfa;opacity:.5">${ic('video',26)}</span>Gallery video · Soon</button>`}
   <button data-act="recOpen" style="display:grid;gap:4px;justify-items:center"><span style="color:#ef4444">${ic('video',26)}</span>${featOn('videos')?'Record video':'Record · Soon'}</button>
-  ${featOn('trending')?'':`<button data-act="toast" data-id="Reels are coming soon" style="display:grid;gap:4px;justify-items:center;color:var(--muted)"><span style="opacity:.5">${ic('reel',26)}</span>Reels · Soon</button>`}
+  ${featOn('trending')?'':`<button data-act="toast" data-id="Trending videos are coming soon" style="display:grid;gap:4px;justify-items:center;color:var(--muted)"><span style="opacity:.5">${ic('reel',26)}</span>Trending · Soon</button>`}
   <button data-act="pollT" style="display:grid;gap:4px;justify-items:center;color:var(--muted)"><span style="color:#fbbf24">${ic('poll',26)}</span>Poll</button>
   <button data-act="createMore" style="display:grid;gap:4px;justify-items:center;color:var(--muted)"><span>${ic('more',26)}</span>More</button></div>
   <button class="btn ghost" data-act="pickMusic" style="margin-bottom:8px">♪ ${!featOn('music')?'Music and songs · Coming soon':S.music?esc(S.music.title)+' · '+esc(S.music.artist):'Add music'}</button>
@@ -592,7 +593,7 @@ RENDER.camera=()=>{
   $('#s-camera').innerHTML=`<div class="cam ${c.fx===1?'vig':''}" id="camv" style="background-image:url('${SCN.sunset}');${c.fx===2?'':''}"><div id="camfx" style="position:absolute;inset:0;background-image:url('${SCN.sunset}');background-size:cover;background-position:center;transform:scale(${c.z}) scaleX(${c.mirror?-1:1});filter:${fl}${c.fx===2?' saturate(1.5) brightness(1.1)':''};transition:transform .25s"></div>${c.lay?`<div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff;z-index:2"></div>`:''}<div id="cdown" style="position:absolute;inset:0;display:grid;place-items:center;font:800 120px var(--disp);color:#fff;z-index:9;text-shadow:0 4px 20px #000" hidden></div></div>
   <div style="position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:16px 14px;z-index:4;color:#fff"><button class="ib" data-act="back">${ic('close',26)}</button><button class="ib" data-act="flash" style="opacity:${c.flash?1:.7}">${ic('flash',26)}${c.flash?'':'<span style="position:absolute;width:30px;height:2px;background:#fff;transform:rotate(45deg)"></span>'}</button><button class="ib" data-act="camSet">${ic('gear',26)}</button></div>
   <div class="camtools" style="color:#fff"><button data-act="camMusic">${ic('music',27)}<span>${!featOn('music')?'Music · Soon':c.snd?'♪':'Music'}</span></button><button data-act="camFx">${ic('sparkle',27)}<span>Effects${c.fx?' •':''}</span></button><button data-act="camFilt">${ic('smile',27)}<span>${FILT[c.fi][0]==='Normal'?'Filters':FILT[c.fi][0]}</span></button><button data-act="camUndo">${ic('undo',27)}<span>Undo</span></button><button data-act="camTimer">${ic('timer',27)}<span>${c.tm?c.tm+'s':'Timer'}</span></button><button data-act="camZoom">${ic('search',27)}<span>${c.z}x</span></button><button data-act="camLay">${ic('layout',27)}<span>Layout</span></button><button data-act="camMore">${ic('chev',27)}<span>More</span></button></div>
-  <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))"><div style="display:flex;align-items:center;justify-content:space-around;padding:0 20px"><label style="cursor:pointer;display:grid;gap:3px;justify-items:center;font-size:11px;font-weight:600;width:56px"><input type="file" id="gal" accept="${(window.VA&&VA.on?VA.isAdmin():featOn('videos'))?'image/*,video/*':'image/*'}" hidden><span style="display:block;width:34px;height:34px;border-radius:8px;background:url('${SCN.lake}') center/cover;border:2px solid #fff"></span>Gallery</label>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))"><div style="display:flex;align-items:center;justify-content:space-around;padding:0 20px"><label style="cursor:pointer;display:grid;gap:3px;justify-items:center;font-size:11px;font-weight:600;width:56px"><input type="file" id="gal" accept="${galVid()?'image/*,video/*':'image/*'}" hidden><span style="display:block;width:34px;height:34px;border-radius:8px;background:url('${SCN.lake}') center/cover;border:2px solid #fff"></span>Gallery</label>
   <button class="shutter ${c.rec?'rec':''}" id="shut" data-act="shutter" aria-label="Capture"><i></i></button><button data-act="flip" style="display:grid;gap:3px;justify-items:center;font-size:11px;font-weight:600;width:56px">${ic('flip',30)}Flip</button></div>
   <div style="text-align:center;font-size:12px;height:18px;font-weight:600" id="camst">${c.rec?'Recording… tap to stop':c.mode==='LIVE'?'Tap to go live':'Tap to capture'}</div>
   <div class="modes">${modes.map(m=>`<button class="${c.mode===m?'on':''}" data-act="cmode" data-id="${m}">${m}</button>`).join('')}</div></div>`;
@@ -771,7 +772,7 @@ document.addEventListener('click',e=>{
     break;
   case 'wd':if(!featOn('payouts')){toast('Payouts are coming soon');break}toast('Add a payout method first. Payments need a connected service');break;
   case 'deactAsk':confirmSheet('Deactivate account?','Your profile will be hidden until you log back in. You can reactivate any time.','Deactivate','deactDo');break;
-  case 'deactDo':if(BE){VA.deactivate(true).then(()=>VA.signOut());}closeSheet();toast('Account deactivated (preview)');S.hist=[];S.spstack=[];go('auth',{replace:1});break;
+  case 'deactDo':if(BE){VA.deactivate(true).then(()=>VA.signOut());}closeSheet();toast('Account deactivated');S.hist=[];S.spstack=[];go('auth',{replace:1});break;
   case 'delAsk':sheet(`<h3>Delete account?</h3><form id="delf" class="sbody" style="padding-bottom:12px"><p style="color:var(--muted);margin:0 0 12px;line-height:1.5">This permanently removes your account. Type DELETE to confirm.</p><input id="dti" class="sin" placeholder="Type DELETE" autocomplete="off" style="margin-bottom:12px"><div style="display:grid;gap:10px"><button class="btn lg" type="submit" style="background:var(--danger);color:#fff">Delete account</button><button class="btn ghost lg" type="button" data-act="closeSheet">Cancel</button></div></form>`);break;
   case 'sess':SET.sessions=SET.sessions.filter(s=>s.id!=id);saveSet();toast('Logged out of that session');spRefresh();break;
   case 'sessAll':SET.sessions=SET.sessions.filter(s=>s.cur);saveSet();toast('Logged out of all other sessions');spRefresh();break;
@@ -876,6 +877,7 @@ function liveOverlay(){
 
 /* ---------- actions ---------- */
 function featOn(k){if(window.VA&&VA.on&&VA.isAdmin()&&["videos","trending","music"].includes(k))return true;return !!(window.VA&&VA.on&&window.RC&&RC.cfg&&RC.cfg.flags&&RC.cfg.flags[k]===true)}
+function galVid(){if(!(window.VA&&VA.on))return featOn('videos');return !!(VA.isAdmin()||(featOn('videos')&&window.RC&&RC.cfg&&RC.cfg.gallery_video===true))}
 const soonCard=t=>`<div class="scard" style="text-align:center;padding:34px 18px"><h3 style="margin:0 0 6px">${esc(t)}</h3><p style="color:var(--muted);margin:0">Coming soon</p></div>`;
 function fbLabel(u){return u&&u.fm&&SET.fbPrompt!==0?'Follow back':t('Follow')}
 function followToggle(id){const u=U[id];u.fol=u.fol?0:1;if(BE&&id!=='me')VA.toggleFollow(id,!!u.fol).catch(x=>{u.fol=u.fol?0:1;toast(x.message)});u.followers+=u.fol?1:-1;if(id!=='me')U.me.following+=0;toast(u.fol?(u.ch?'Subscribed to ':'Following ')+u.name:'Unfollowed '+u.name)}
@@ -2608,7 +2610,11 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='mqs'){_mq=e.ta
 document.addEventListener('input',e=>{if(BE&&e.target&&e.target.id==='cin'){const n=Date.now();if(n-(S._tp||0)>2000){S._tp=n;VA.typing(S.chatId)}}});
 document.addEventListener('change',e=>{const i=e.target;if(!i||i.type!=='file'||!i.files||!i.files.length||i.hasAttribute('data-doc'))return;
   if(window.VA&&VA.on?VA.isAdmin():false)return;
-  if([...i.files].some(f=>/^(video|audio)\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv|avi|3gp|mp3|m4a|aac|wav|ogg|opus|flac|amr)$/i.test(f.name))){e.stopImmediatePropagation();i.value='';toast('Only photos can be added from your gallery. Create videos and add music inside Vingup')}},true);
+  const fl=[...i.files],isA=f=>/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$/i.test(f.name),isV=f=>!isA(f)&&(/^video\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i.test(f.name));
+  const stop=m=>{e.stopImmediatePropagation();i.value='';if(m)toast(m)};
+  if(fl.some(isA))return stop('Songs and audio cannot be uploaded from your phone. Add music inside Vingup');
+  if(fl.some(isV)){if(!(window.VA&&VA.on&&galVid()))return stop('Only photos can be added from your gallery. Create videos inside Vingup');
+    if(S.scr==='chat'&&!confirm('Upload this video only if you made it or have permission for the video AND its sound. No film, TV or song clips. Continue?'))return stop()}},true);
 {const _shG=shutter;shutter=function(){const m=S.cam&&S.cam.mode;if((m==='TRENDING'||m==='STORY')&&!featOn('videos')){toast('Video recording is coming soon');return}return _shG.apply(this,arguments)}}
 window.addEventListener('rcupdate',()=>{try{if(['home','reels','create'].includes(S.scr)&&RENDER[S.scr])RENDER[S.scr]()}catch(e){}});
 async function authBackend(em,pw){
@@ -2918,7 +2924,7 @@ const run={
   docSend:sendDoc,
   opts:()=>sheet(`<h3>Chat options</h3><div class="sbody" style="display:grid;gap:8px">${optionRows()}</div>`),
   attach:()=>{const l=(t,acc,cap)=>`<label class="btn ghost lg" style="display:block;text-align:center">${t}<input type="file" data-pick accept="${acc}" ${cap?'capture="environment"':''} hidden></label>`;
-    sheet(`<h3>Send</h3><div class="sbody" style="display:grid;gap:8px">${l('🖼 Photo from gallery','image/*')}${(window.VA&&VA.on?VA.isAdmin():featOn('videos'))?l('🎞 Video from gallery','video/mp4,video/webm,video/quicktime'):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎞 Video from gallery · Soon</button>'}<label class="btn ghost lg" style="display:block;text-align:center">📄 Document or PDF<input type="file" data-doc accept="${DOC_EXT.map(e=>'.'+e).join(',')}" hidden></label>${l('📷 Take photo','image/*',1)}${(window.VA&&VA.on?VA.isAdmin():featOn('videos'))?l('🎥 Record video','video/*',1):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎥 Record video · Soon</button>'}</div>`)},
+    sheet(`<h3>Send</h3><div class="sbody" style="display:grid;gap:8px">${l('🖼 Photo from gallery','image/*')}${galVid()?l('🎞 Video from gallery','video/mp4,video/webm,video/quicktime'):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎞 Video from gallery · Soon</button>'}<label class="btn ghost lg" style="display:block;text-align:center">📄 Document or PDF<input type="file" data-doc accept="${DOC_EXT.map(e=>'.'+e).join(',')}" hidden></label>${l('📷 Take photo','image/*',1)}${galVid()?l('🎥 Record video','video/*',1):'<button class="btn ghost lg" data-act="toast" data-id="Video sending is coming soon" style="opacity:.6">🎥 Record video · Soon</button>'}</div>`)},
   once:b=>{if(!pick)return;pick.once=!pick.once;b.style.background=pick.once?'#7c3aed':'transparent';toast(pick.once?'View once is on':'View once is off')},
   compCancel:()=>{pick=null;closeOverlay('compose')},compSend:sendMedia,viewClose:()=>closeOverlay('viewer'),
   reply:(b,id)=>{closeSheet();reply=id;replyBar();const i=$q('#cin');if(i)i.focus()},
@@ -3922,7 +3928,7 @@ window.openRecorder=async function(hint){
     const live=rec&&rec.state!=='inactive',el=$q('#stcambar');if(!el)return;
     $q('#stclock').textContent=kind==='video'?mmss(used())+' / '+mmss(P.max):'';
     $q('#sttools').style.visibility=live?'hidden':'visible';
-    const video=featOn('videos'),gal=(window.VA&&VA.isAdmin&&VA.isAdmin())?'image/*,video/*':'image/*';
+    const video=featOn('videos'),gal=galVid()?'image/*,video/*':'image/*';
     el.innerHTML=`${kind==='video'?'<p style="margin:0 0 6px;text-align:center;font-size:11px;opacity:.85">Use your own voice. No songs, TV or movies.</p>':''}
     ${live?'':`<div style="display:flex;justify-content:center;gap:8px;margin-bottom:8px">${chip('k-photo','📷 Photo',kind==='photo')}${chip('k-video',video?'🎥 Video':'🎥 Video · Soon',kind==='video')}${kind==='photo'&&video?chip('pm','🎵 Photo + music',pm):''}${P.clips.length?chip('next',`Edit (${P.clips.length}) →`,1):''}${draft&&!P.clips.length?chip('loaddraft','📝 Draft'):''}</div>`}
     <div style="display:flex;justify-content:space-around;align-items:center">
@@ -4080,13 +4086,13 @@ window.openRecorder=async function(hint){
     <select data-k="vis" style="width:100%;padding:10px;border-radius:10px;background:#222;color:#fff;border:0;margin:3px 0"><option value="Public" ${P.vis==='Public'?'selected':''}>Everyone can see</option><option value="Followers" ${P.vis==='Followers'?'selected':''}>Only followers</option></select>
     <label style="display:flex;gap:9px;font-size:13px;margin:8px 0;align-items:flex-start"><input type="checkbox" id="stok" style="margin-top:2px"><span>This is my own video and voice. It has no film, TV or song clips. I accept the Copyright policy.</span></label>
     <div style="margin-bottom:8px">${chip('s48',P.story48?'Story stays 48 hours':'Story stays 24 hours',!!P.story48,'id="st48"')}</div>
-    <div style="display:flex;gap:8px"><button class="btn" data-s="post" style="flex:1">Post</button><button class="btn" data-s="story" style="flex:1">Story</button>${featOn('trending')?'<button class="btn" data-s="reel" style="flex:1">Reel</button>':''}</div>
+    <div style="display:flex;gap:8px"><button class="btn" data-s="post" style="flex:1">Post</button><button class="btn" data-s="story" style="flex:1">Story</button>${featOn('trending')?'<button class="btn" data-s="reel" style="flex:1">Trending</button>':''}</div>
     <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-s="draft" style="flex:1">Save draft</button><button class="btn ghost" data-s="discard" style="flex:1">Delete</button></div></div>`;
     T=P.cover<0?total(P)/2:Math.min(P.cover,total(P));tagChips();still();
   }
   async function publish(kind){
     if(busy)return;if(!$q('#stok').checked){toast('Please tick the copyright box first');return}
-    audio();busy=true;const cover=document.createElement('div');cover.style.cssText='position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center;z-index:5';
+    audio();if(!await vgRights())return;if(busy)return;busy=true;const cover=document.createElement('div');cover.style.cssText='position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center;z-index:5';
     cover.innerHTML=`<b id="stpct">Preparing video…</b><progress id="stbar" max="1" value="0" style="width:80%"></progress><p style="font-size:12px;opacity:.8">Keep the app open and the screen on.</p><button class="btn ghost" data-s="cancel">Cancel</button>`;box.appendChild(cover);
     try{
       let file;
@@ -4328,7 +4334,8 @@ window.openRecorder=async function(hint){
         if(L.sort==='trend')list=list.filter(t=>n(t,'week')).sort((a,b)=>n(b,'week')-n(a,'week'));
         if(L.sort==='pop')list=list.filter(t=>n(t,'total')).sort((a,b)=>n(b,'total')-n(a,'total'));
         if(L.sort==='new')list=list.slice(0,15);
-        h+=list.length?list.map(trackRow).join(''):`<p style="opacity:.75;padding:8px 0">${L.err||'Nothing here yet.'}</p>`}
+        h+=list.length?list.map(trackRow).join(''):`<p style="opacity:.75;padding:8px 0">${L.err||'Nothing here yet.'}</p>`;
+        if(L.tab==='music')h+=window.vgSoon||''}
       if(L.tab==='dialogue')h+='<h3 style="margin:14px 0 4px">Scripts: read and record in your own voice</h3>'+Object.entries(SCRIPTS).filter(([l])=>!L.lang||({English:'English','తెలుగు':'Telugu','हिन्दी':'Hindi'})[l]===L.lang).map(([l,list])=>list.map(([c,text],i)=>`<div style="background:#1c1c1e;border-radius:12px;padding:10px;margin:6px 0"><b style="font-size:13px">${l} · ${c}</b><div style="white-space:pre-line;font-size:14px;margin:6px 0">${text}</div>${chip('au:rec:'+l+' '+c,'🎙 Record this',1)}</div>`).join('')).join('');
     }else if(L.tab==='comedy'){
       const list=[...tuneRows(),...(featOn('music')?rows:[])].filter(t=>(t.genre==='Comedy'||t.mood==='Comedy'||t.kind==='dialogue')&&(admin||usable(t))&&match(t));
@@ -4468,7 +4475,7 @@ window.openRecorder=async function(hint){
   });
   box.addEventListener('change',async e=>{if(e.target.dataset.au){audioChange(e.target);return}if(e.target.id==='stphoto'){const files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,10);for(const f of files){if(total(P)+3>60){toast('Time limit reached');break}const c={blob:f,photo:1,freeze:3,dur:3,start:0,end:3,speed:1,motion:'in'};P.clips.push(c);await element(c)}if(files.length){T=Math.max(0,total(P)-2);changed();toast('Photo added')}return}if(e.target.id==='stgal'){const f=e.target.files[0];e.target.value='';if(!f)return;
     if(f.type.startsWith('image/'))return usePhoto(f);
-    if(!(VA.isAdmin&&VA.isAdmin())){toast('Uploading video from gallery is coming soon. Record it in the app');return}
+    if(!galVid()){toast('Uploading video from gallery is coming soon. Record it in the app');return}
     const c={blob:f,dur:60,start:0,end:60,speed:1};await element(c);c.dur=c.el.duration||0;if(!c.dur){toast('Could not read this video');return}c.end=Math.min(c.dur,Math.max(1,60-total(P)));P.clips.push(c);kind='video';autosave();editor();return}if(e.target.id==='stbg'){const f=e.target.files[0];if(f&&f.type.startsWith('image/')){P.greenImg=f;await loadBg();changed()}return}const k=e.target.dataset.k;if(k==='start'||k==='end'||k==='orig'||k==='freeze')panel()});
   box.addEventListener('click',e=>{
     e.stopPropagation();if(e.target.matches('input,select,textarea'))return;if(e.target.id==='stgal'||e.target.id==='stphoto')return;const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s;
@@ -4606,4 +4613,142 @@ go=function(id,o,push){if(window.closeStudio&&id!=='camera'&&id!==S.scr)window.c
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+<script>
+/* admin switch: gallery video upload for users */
+(()=>{
+  function card(){const save=document.querySelector('#admbody [data-ad="cfgsave"]');if(!save||document.getElementById('galbox'))return;
+    const d=document.createElement('div');d.id='galbox';d.style.cssText='margin:14px 0;padding:12px;border:1px solid #7c3aed;border-radius:14px';
+    d.innerHTML='<label style="display:flex;justify-content:space-between;gap:10px;font-weight:700"><span>Users can upload videos from gallery</span><input type="checkbox" id="galsw" style="width:22px;height:22px"></label><p id="galmsg" style="font-size:12px;margin:8px 0 0;color:var(--muted,#aaa)"></p>';
+    save.parentNode.insertBefore(d,save);
+    const c=d.querySelector('#galsw'),m=d.querySelector('#galmsg'),show=()=>{m.textContent=(c.checked?'ON. ':'OFF. ')+'Saves at once. Needs "Video uploads" ticked. Turn on only when your licence covers videos uploaded by users.'};
+    c.checked=RC.cfg.gallery_video===true;show();
+    c.onchange=async()=>{const on=c.checked;if(on&&!confirm('Do you have the licence and a way to remove copied videos? Turn ON gallery video upload?')){c.checked=false;return}
+      c.disabled=true;const{error}=await VA.sb.from('app_config').upsert({key:'gallery_video',value:on,updated_at:new Date().toISOString()});c.disabled=false;
+      if(error){c.checked=!on;m.textContent='Not saved: '+error.message;return}
+      RC.cfg.gallery_video=on;show();m.textContent='Saved. '+m.textContent}}
+  new MutationObserver(card).observe(document.body,{childList:true,subtree:true});
+  /* pick up the switch without restarting the app */
+  let last=0;const _go=go;go=function(to){const r=_go.apply(this,arguments);
+    if(window.RC&&window.VA&&VA.on&&['home','create','camera'].includes(to)&&Date.now()-last>15000){last=Date.now();const was=galVid();RC.load().then(()=>{if(galVid()!==was&&S.scr==='create')RENDER.create()}).catch(()=>{})}
+    return r};
+})();
+</script>
+<script>
+/* forgot password + introduction page */
+(()=>{
+  const F='width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1px solid #4a3b7a;background:#1a1230;color:#fff;padding:0 12px;font-size:16px';
+  function box(html){let o=document.getElementById('pwbox');if(!o){o=document.createElement('div');o.id='pwbox';o.style.cssText='position:fixed;inset:0;z-index:10000;background:#0c0618f2;color:#fff;display:grid;place-items:center;padding:22px;overflow:auto';document.body.appendChild(o)}o.innerHTML='<div style="width:100%;max-width:380px;display:grid;gap:12px">'+html+'</div>';return o}
+  const shut=()=>{const o=document.getElementById('pwbox');if(o)o.remove()};
+  const msg=(t,ok)=>{const m=document.getElementById('pwmsg');if(m){m.textContent=t;m.style.color=ok?'#4ade80':'#fca5a5'}};
+  function forgot(email){
+    box(`<h2 style="margin:0">Forgot password?</h2><p style="margin:0;opacity:.75">Enter your account email. We will send you a link to set a new password.</p><input id="fpem" type="email" placeholder="Email address" autocomplete="email" style="${F}"><p id="pwmsg" style="margin:0;font-size:13px"></p><button class="btn lg" id="fpgo">Send reset link</button><button class="btn ghost" id="fpx">Back to login</button>`);
+    const i=document.getElementById('fpem'),b=document.getElementById('fpgo');i.value=email||'';document.getElementById('fpx').onclick=shut;
+    b.onclick=async()=>{const em=i.value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return msg('Enter a valid email address');
+      if(!(window.VA&&VA.on))return msg('Not connected. Try again');b.disabled=true;msg('Sending…',true);
+      const to=(window.VINGUP_CONFIG||{}).SITE_URL||location.origin+location.pathname;
+      const{error}=await VA.sb.auth.resetPasswordForEmail(em,{redirectTo:to});
+      if(error){b.disabled=false;return msg(error.message)}
+      msg('If an account exists for this email, a link has been sent. Check Inbox and Spam.',true);setTimeout(()=>{b.disabled=false},60000)}}
+  let asked=false;
+  function newPass(){if(asked)return;asked=true;
+    box(`<h2 style="margin:0">Set a new password</h2><input id="np1" type="password" placeholder="New password (8 or more characters)" autocomplete="new-password" style="${F}"><input id="np2" type="password" placeholder="Type it again" autocomplete="new-password" style="${F}"><p id="pwmsg" style="margin:0;font-size:13px"></p><button class="btn lg" id="npgo">Save password</button><button class="btn ghost" id="npx">Cancel</button>`);
+    document.getElementById('npx').onclick=shut;const b=document.getElementById('npgo');
+    b.onclick=async()=>{const a=document.getElementById('np1').value,c=document.getElementById('np2').value;
+      if(a.length<8)return msg('Use at least 8 characters');if(a!==c)return msg('The two passwords do not match');
+      b.disabled=true;msg('Saving…',true);const{error}=await VA.sb.auth.updateUser({password:a});b.disabled=false;
+      if(error)return msg(error.message);shut();history.replaceState(null,'',location.pathname);toast('Password changed. You are logged in')}}
+  const h=window.VG_HASH||'';
+  if(window.VA&&VA.on){
+    VA.sb.auth.onAuthStateChange(e=>{if(e==='PASSWORD_RECOVERY')setTimeout(newPass,0)});
+    if(/type=recovery/.test(h))newPass();
+    else if(/error_code=otp_expired/.test(h)){forgot('');msg('That link has expired or was already used. Send a new one.')}
+  }
+
+  const _auth=RENDER.auth;
+  RENDER.auth=function(){_auth.apply(this,arguments);
+    const pw=document.querySelector('#s-auth #pw');if(S.mode==='up'||!pw)return;
+    const b=document.createElement('button');b.type='button';b.id='fplink';b.textContent='Forgot password?';b.style.cssText='justify-self:end;color:var(--accent);font-weight:700;font-size:13px';
+    pw.closest('label').after(b);b.onclick=()=>forgot(document.querySelector('#s-auth #em').value.trim())};
+  const _ab=authBackend;
+  authBackend=async function(){await _ab.apply(this,arguments);const er=document.querySelector('#s-auth #aerr');
+    if(er&&S.mode!=='up'&&/invalid login|wrong|incorrect|credential/i.test(er.textContent))er.textContent='Wrong email or password. Tap "Forgot password?" to reset it.'};
+
+  const card=(i,t,d)=>`<div style="background:var(--card,#1a1230);border-radius:16px;padding:14px;text-align:left"><div style="font-size:26px">${i}</div><b>${t}</b><div style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4">${d}</div></div>`;
+  const faq=(q,a)=>`<details style="background:var(--card,#1a1230);border-radius:12px;padding:12px;text-align:left"><summary style="font-weight:700">${q}</summary><p style="margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5">${a}</p></details>`;
+  const h2=t=>`<h2 style="font:800 21px var(--disp);margin:30px 0 12px">${t}</h2>`;
+  RENDER.splash=()=>{
+    const cta='<div style="display:grid;gap:10px;margin-top:18px"><button class="btn lg" data-go="up">Create free account →</button><button class="btn lg out" data-go="in">Login</button></div>';
+    const el=document.querySelector('#s-splash');
+    el.innerHTML=`<div id="intro" style="padding:46px 20px 40px;text-align:center;max-width:520px;margin:0 auto;background:radial-gradient(90% 30% at 50% 8%,color-mix(in srgb,var(--accent) 40%,transparent),transparent 70%)">
+    <div style="display:flex;justify-content:center">${logo(84)}</div><h1 style="font:800 34px var(--disp);margin:12px 0 4px">Vingup Chat</h1><div style="font:italic 600 15px var(--font);color:var(--accent2)">Create · Connect · Inspire</div>
+    <p style="color:var(--muted);line-height:1.6;margin:14px 0 0">One place to chat with friends, share your moments and make your own videos.</p>${cta}
+    ${h2('What you can do')}<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    ${card('💬','Chat','Send messages, photos and documents. Reply, forward and delete.')}
+    ${card('📞','Calls','Voice and video calls with your friends.')}
+    ${card('📸','Posts and stories','Share photos with filters and editing.')}
+    ${card('🎬','Make videos','Record and edit inside the app with your own voice.')}
+    ${card('🎵','Music and sounds','Add in-app tunes, comedy sounds and effects.')}
+    ${card('🔥','Trending','Watch and share creators’ videos.')}</div>
+    ${h2('Start in 3 steps')}<div style="display:grid;gap:10px">${card('1️⃣','Create your account','Use your email or Google.')}${card('2️⃣','Set up your profile','Add your photo and bio.')}${card('3️⃣','Connect and create','Follow people, chat and post.')}</div>
+    ${h2('Safety and privacy')}<div style="display:grid;gap:10px">${card('🛡️','You are in control','Block or report users and choose who can see your posts and online status.')}${card('©️','Original content','Post only your own work. Copied songs and film clips are not allowed.')}</div>
+    ${h2('Questions')}<div style="display:grid;gap:8px">
+    ${faq('Is Vingup Chat free?','Yes. Creating an account and using the features above is free.')}
+    ${faq('Who can join?','People who are 18 or older.')}
+    ${faq('Can I upload videos from my gallery?','Gallery photos are allowed. Create your videos with the Vingup camera. Gallery video upload may be opened later.')}
+    ${faq('I forgot my password','On the Login screen, tap “Forgot password?”.')}</div>${cta}
+    <div style="margin-top:24px;font-size:12px;color:var(--muted)"><button data-act="legalDoc" data-id="terms" style="color:var(--muted)">Terms</button> · <button data-act="legalDoc" data-id="privacy" style="color:var(--muted)">Privacy</button> · <button data-act="legalDoc" data-id="guidelines" style="color:var(--muted)">Guidelines</button> · <button data-act="legalDoc" data-id="contact" style="color:var(--muted)">Contact</button></div></div>`;
+    el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.go;go('auth')})};
+  if(S.scr==='splash')RENDER.splash();
+})();
+</script>
+<script>
+/* admin Money tab: where ad money is paid */
+(()=>{new MutationObserver(()=>{const save=document.querySelector('#admbody [data-ad="moneysave"]'),body=document.getElementById('admbody');if(!save||document.getElementById('earnbox'))return;
+  const a=(t,u)=>`<a href="${u}" target="_blank" rel="noopener" class="btn ghost" style="text-decoration:none;text-align:center">${t}</a>`;
+  const d=document.createElement('div');d.id='earnbox';d.style.cssText='margin:0 0 14px;padding:12px;border:1px solid #7c3aed;border-radius:14px';
+  d.innerHTML=`<b>Where your ad money is paid</b><p style="font-size:12.5px;line-height:1.5;color:var(--muted,#aaa);margin:8px 0">Google pays your bank directly. Add your bank account only inside Google AdSense (website) or AdMob (Play Store app), never in this app.<br><br><b>Ads are not connected yet</b>, so no ad money is being earned. The switch below does not show Google ads.</p><div style="display:grid;gap:8px">${a('Open AdSense (website)','https://adsense.google.com/')}${a('Open AdMob (Android app)','https://admob.google.com/')}</div>`;
+  body.prepend(d)}).observe(document.body,{childList:true,subtree:true})})();
+</script>
+<script>
+/* admin Moderation tab: reports about library audio */
+(()=>{new MutationObserver(async()=>{const body=document.getElementById('admbody');if(!body||!body.querySelector('[data-ad="sub"][data-id="reports"].on')||document.getElementById('aurep'))return;
+  const d=document.createElement('div');d.id='aurep';d.style.cssText='margin-top:18px';d.innerHTML='<b>Audio reports</b><div id="aulist" style="font-size:13px;margin-top:6px">Loading…</div>';body.appendChild(d);
+  const list=d.querySelector('#aulist');
+  const{data,error}=await VA.sb.from('audio_reports').select('track_id,reason,created_at,music_tracks(title,active)').order('created_at',{ascending:false}).limit(30);
+  if(error){list.textContent='Could not load: '+error.message;return}
+  if(!data||!data.length){list.textContent='No audio reports.';return}
+  list.innerHTML='';data.forEach(r=>{const t=r.music_tracks||{},row=document.createElement('div');row.style.cssText='padding:8px 0;border-bottom:1px solid #2a2040';
+    const h=document.createElement('b');h.textContent=t.title||'Removed audio';const m=document.createElement('div');m.textContent=r.reason+' · '+new Date(r.created_at).toLocaleDateString();m.style.opacity='.75';row.append(h,m);
+    if(t.active){const b=document.createElement('button');b.className='btn ghost';b.textContent='Switch off this audio';b.style.cssText='margin-top:6px;font-size:12px';
+      b.onclick=async()=>{b.disabled=true;const{error:e}=await VA.sb.from('music_tracks').update({active:false}).eq('id',r.track_id);if(e){b.disabled=false;toast(e.message)}else b.textContent='Switched off'};row.append(b)}
+    list.append(row)})}).observe(document.body,{childList:true,subtree:true})})();
+</script>
+<script>
+/* live app: replace settings that only pretended to work */
+(()=>{if(!(window.VA&&VA.on))return;
+  const ua=navigator.userAgent,dev=(/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iPhone or iPad':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'This device')+(/Edg\//.test(ua)?' · Edge':/Firefox/.test(ua)?' · Firefox':/Chrome/.test(ua)?' · Chrome':/Safari/.test(ua)?' · Safari':'');
+  const one=()=>{SET.sessions=[{id:1,d:dev,l:'',w:'Active now',cur:1}]};one();
+  SP.loginact[1]=()=>`<div class="scard"><h3>This device</h3><p>${esc(dev)} · Active now</p></div><div class="scard"><p>If you signed in on a phone or computer you no longer use, log out of every device. You will need to log in again here too.</p><button class="btn lg dng" style="width:100%" data-act="revokeAll">Log out of all devices</button></div>`;
+  const yi=SP.yourinfo[1];SP.yourinfo[1]=function(){const d=SET.dlReq;SET.dlReq=0;const h=yi.apply(this,arguments);SET.dlReq=d;return h.replace('data-act="reqdl"','data-act="dataExport"')};
+  const _sp=RENDER.setpage;RENDER.setpage=function(){one();_sp.apply(this,arguments);
+    document.querySelectorAll('#s-setpage .srow').forEach(r=>{if(/Login alerts/.test(r.textContent))r.remove()})};
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="ckfix"]');if(!b)return;const id=b.dataset.id;if(!['emailv','twofa','rec'].includes(id))return;
+    e.stopImmediatePropagation();e.preventDefault();
+    if(id==='twofa'){const t=document.createElement('button');t.dataset.act='mfaAsk';t.hidden=true;document.body.appendChild(t);t.click();t.remove()}
+    else if(id==='rec')toast('Password reset links go to your account email. Keep access to it');
+    else toast('Open the confirmation email we sent when you signed up')},true);
+})();
+</script>
+<script>
+/* copyright conditions before any video upload + commercial songs notice */
+(()=>{
+  window.vgSoon='<div style="margin:12px 0;padding:14px;border:1px dashed #7c3aed;border-radius:14px;text-align:center"><b>🎧 Commercial songs (film and popular)</b><div style="font-size:12.5px;opacity:.75;margin-top:4px">Coming soon, after licences are ready</div></div>';
+  let ok=0,open=null;
+  window.vgRights=()=>open||(open=new Promise(done=>{const o=document.createElement('div');o.id='vgrights';o.style.cssText='position:fixed;inset:0;z-index:10001;background:#000c;display:grid;place-items:center;padding:18px;overflow:auto';
+    o.innerHTML='<div style="background:#17102b;color:#fff;border-radius:18px;padding:18px;max-width:380px;width:100%;font-size:13.5px;line-height:1.5"><h3 style="margin:0 0 8px">Copyright conditions</h3><p style="margin:0 0 8px">By uploading this video you confirm:</p><ol style="padding-left:20px;margin:0"><li>I made this video, or I have permission to share it.</li><li>It has no film, TV, web series or match clips.</li><li>It has no commercial or film songs. I used in-app audio or my own voice.</li><li>I did not copy or re-upload another creator’s video.</li><li>Everyone shown has agreed to appear.</li><li>Copied videos can be removed, and repeat copying can get my account blocked.</li></ol><p style="margin:10px 0 0;opacity:.7;font-size:12px">Commercial songs: coming soon.</p><div style="display:grid;gap:8px;margin-top:12px"><button class="btn lg" data-r="1">I agree, upload</button><button class="btn ghost" data-r="0">Cancel</button></div></div>';
+    o.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-r]');if(!b)return;const y=b.dataset.r==='1';o.remove();open=null;if(y)ok=Date.now();done(y)});document.body.appendChild(o)}));
+  if(window.VA&&VA.on){const _cp=VA.createPost;VA.createPost=async function(a){if(a&&a.mediaType==='video'&&a.file){if(Date.now()-ok>6e5&&!await vgRights())throw new Error('Upload cancelled');ok=0}return _cp.apply(this,arguments)}}
+  const _ms=musicSheet;musicSheet=function(){_ms.apply(this,arguments);const b=document.querySelector('#bd .sbody');if(b)b.insertAdjacentHTML('beforeend',window.vgSoon)};
+})();
+</script>
 </body></html>
