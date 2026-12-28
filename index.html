@@ -4751,4 +4751,49 @@ go=function(id,o,push){if(window.closeStudio&&id!=='camera'&&id!==S.scr)window.c
   const _ms=musicSheet;musicSheet=function(){_ms.apply(this,arguments);const b=document.querySelector('#bd .sbody');if(b)b.insertAdjacentHTML('beforeend',window.vgSoon)};
 })();
 </script>
+<script>
+/* live app: no sample people, chats, posts, channels or made-up messages */
+(()=>{if(!(window.VA&&VA.on))return;
+  const DEMO=['riya','arjun','sneha','vikram','priya','manju','karan','travel','music','tech','trav','food'];
+  [posts,reels,CHATS].forEach(a=>{for(let i=a.length-1;i>=0;i--)if(typeof a[i].id==='number'||DEMO.includes(a[i].id)||DEMO.includes(a[i].uid))a.splice(i,1)});
+  NOTI.length=0;POOL.length=0;EXP.length=0;CH.length=0;
+  DEMO.forEach(k=>{delete U[k];if(SET.blocked)delete SET.blocked[k]});
+  if(!S.myId)Object.assign(U.me,{name:'You',handle:'',bio:'',posts:0,followers:0,following:0});
+  const bl=SP.blocked[1];SP.blocked[1]=function(){const all=SET.blocked;SET.blocked=Object.fromEntries(Object.entries(all||{}).filter(([k])=>U[k]&&!DEMO.includes(k)));try{return bl.apply(this,arguments)}finally{SET.blocked=all}};
+  S.noti=0;S.chSel='';
+  const soft=m=>`<div class="ls" style="color:var(--muted)">${m}</div>`;
+  /* pull to refresh reloads real data only */
+  let busy=false;
+  doRefresh=async function(scr){if(busy||!VA.user)return;busy=true;
+    try{
+      if(scr==='home'){await reloadFeed();toast('Feed refreshed')}
+      else if(scr==='messages'){await loadChats();if(S.scr==='messages'){RENDER.messages();renderTab()}}
+      else if(scr==='explore'){await reloadFeed();if(S.scr==='explore')RENDER.explore()}
+      else if(RENDER[scr])RENDER[scr]();
+    }catch(e){toast('Could not refresh')}finally{busy=false}};
+  /* explore: real public photo posts */
+  const _xr=exResReal;exResReal=async function(){await _xr.apply(this,arguments);
+    const el=document.getElementById('exres');if(!el||S.expQ.trim())return;
+    const ph=posts.filter(p=>p.media&&p.vis==='Public'&&!SET.blocked[p.uid]);
+    if(!el.querySelector('.grid3'))el.innerHTML=ph.length?`<div class="grid3">${ph.map(p=>`<button class="tile" data-act="prof" data-id="${p.uid}"><img src="${esc(p.media)}" alt="" loading="lazy"></button>`).join('')}</div>`:soft('No photos yet. New posts will appear here.')};
+  /* channels: real channels from the database, no invented subscriber numbers */
+  RENDER.channels=async function(){
+    const el=document.querySelector('#s-channels');
+    const head=`<div class="hd"><button class="ib" data-act="back">${ic('back',24)}</button><h1>Channels</h1><span style="width:38px"></span></div>`;
+    el.innerHTML=head+soft('Loading…');
+    const{data,error}=await VA.sb.from('conversations').select('id,title').eq('type','channel').limit(50);
+    if(error){el.innerHTML=head+soft('Could not load channels');return}
+    el.innerHTML=head+`<div style="padding:0 16px 8px"><button class="btn lg" data-act="cm" data-id="newChannel" style="width:100%">Create channel</button></div>`+((data||[]).map(c=>`<div class="row"><div class="mid"><b>${esc(c.title||'Channel')}</b></div><button class="btn ghost" data-va="joinCh" data-id="${esc(c.id)}">${CHATS.some(x=>x.id===c.id)?'Open':'Join'}</button></div>`).join('')||soft('No channels yet.'))};
+  /* new message: search real people */
+  function newChat(){
+    const row=u=>`<button class="row" data-act="msgUser" data-id="${esc(u.id)}" style="width:100%;padding-left:0">${av(U[u.id],42)}<div class="mid" style="text-align:left"><b>${esc(U[u.id].name)}</b><small>@${esc(U[u.id].handle||'')}</small></div></button>`;
+    sheet(`<h3>New message</h3><div class="sbody"><label class="field">${ic('search',18)}<input id="ncq" placeholder="Search name or username" autocomplete="off"></label><div id="ncl" style="margin-top:8px"></div></div>`);
+    const i=document.getElementById('ncq'),l=document.getElementById('ncl');
+    const known=Object.values(U).filter(u=>u.id!=='me'&&String(u.id).length>20&&!SET.blocked[u.id]);
+    const show=a=>{l.innerHTML=a.map(row).join('')||'<p style="color:var(--muted)">Type a name to find people.</p>'};show(known.slice(0,20));
+    let t;i.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=i.value.trim();if(!q)return show(known.slice(0,20));
+      const r=await VA.search(q);const a=r.filter(x=>x.id!==S.myId&&!SET.blocked[x.id]);a.forEach(x=>putUser(x));if(i.value.trim()===q)l.innerHTML=a.map(row).join('')||'<p style="color:var(--muted)">No one found.</p>'},300)}}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="newChat"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();newChat()},true);
+})();
+</script>
 </body></html>
