@@ -87,7 +87,7 @@ svg{display:block}
 .ph .who{flex:1;min-width:0}
 .ph b{display:flex;align-items:center;gap:4px;font-size:14px}
 .ph small{color:var(--muted);font-size:11.5px}
-.vf{color:var(--blue)}
+.vf{color:var(--blue)}.vf svg{display:inline-block;vertical-align:middle}
 .btn{padding:8px 18px;border-radius:99px;font-weight:700;font-size:12.5px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--onacc)}
 .btn.ghost{background:var(--surface2);color:var(--fg)}
 .btn.lg{padding:14px;border-radius:14px;width:100%;font-size:15px;text-align:center}
@@ -2314,9 +2314,9 @@ async function dmWith(uid){
 async function loadExtras(){
   const[rr0,st]=await Promise.all([VA.feed('reel'),VA.feed('story')]);const rr=featOn('trending')?rr0:[];reels.length=0;
   rr.forEach(r=>{const p=r.row,pr=p.profiles;if(!pr)return;putUser(pr);reels.push({id:p.id,uid:pr.id===S.myId?'me':pr.id,cap:p.body||'',au:p.music_tracks?('♪ '+p.music_tracks.title+' · '+p.music_tracks.artist):'Original Audio - '+(pr.full_name||pr.username),mu:p.music_tracks?p.music_tracks.audio_url:'',h:hueOf(p.id),likes:p.likes&&p.likes[0]?p.likes[0].count:0,cm:p.comments&&p.comments[0]?p.comments[0].count:0,sh:0,liked:r.liked?1:0,saved:r.saved?1:0,pub:1,c:[],video:p.media_type==='video'?p.media_url:null,img:p.media_type==='image'?p.media_url:null})});
-  const since=Date.now()-864e5;S.storyData={};S.storyIds=[];S.stories={};
-  st.filter(r=>new Date(r.row.created_at)>since&&r.row.profiles).reverse().forEach(r=>{const pr=r.row.profiles,k=pr.id===S.myId?'me':pr.id;putUser(pr);
-    (S.storyData[k]=S.storyData[k]||[]).push(r.row.media_type==='image'?r.row.media_url:'sunset');if(k!=='me'&&!S.storyIds.includes(k))S.storyIds.push(k)});
+  const since=Date.now()-864e5;const longStory={};try{const x=await VA.sb.from('posts').select('id,expires_at').eq('kind','story').gt('expires_at',new Date().toISOString());(x.data||[]).forEach(y=>longStory[y.id]=1)}catch(e){}S.storyData={};S.storyIds=[];S.stories={};
+  st.filter(r=>(new Date(r.row.created_at)>since||longStory[r.row.id])&&r.row.profiles).reverse().forEach(r=>{const pr=r.row.profiles,k=pr.id===S.myId?'me':pr.id;putUser(pr);
+    if(!r.row.media_url)return;(S.storyData[k]=S.storyData[k]||[]).push({id:r.row.id,url:r.row.media_url,video:r.row.media_type==='video'});if(k!=='me'&&!S.storyIds.includes(k))S.storyIds.push(k)});
 }
 async function edPublishBE(){
   const e=S.ed;let file=null;
@@ -3844,7 +3844,7 @@ window.openRecorder=async function(hint){
     g.restore();
   }
   let drawing=0;
-  async function still(){const cv=$q('#stc');if(!cv||!P.clips.length||job)return;const id=++drawing,p=at(T);await needAI();await element(p.c);await seek(p.c.el,Math.min(p.src,p.c.end-.04));if(P.duet){await element(P.duet);await seek(P.duet.el,clamp(T,0,P.duet.dur-.05))}if(id!==drawing||job)return;sizeCanvas(cv);draw(cv,p.c.el,T,p.o,len(p.c))}
+  async function still(){const cv=$q('#stc');if(!cv||!P.clips.length||job)return;const id=++drawing,p=at(T);await needAI();await element(p.c);await seek(p.c.el,Math.min(p.src,p.c.end-.04));if(P.duet){await element(P.duet);await seek(P.duet.el,clamp(T,0,P.duet.dur-.05))}if(id!==drawing||job)return;sizeCanvas(cv);draw(cv,p.c.el,T,p.o,len(p.c));if(screen==='pub'&&!chatTo)await paintCover(cv)}
 
   /* ---------- one engine for preview and export ---------- */
   function stopJob(){if(job){job.cancel=true;job.done&&job.done();job=null}}
@@ -4085,8 +4085,12 @@ window.openRecorder=async function(hint){
     <div id="stpub" style="padding:8px 14px 14px;max-height:62%;overflow-y:auto">
     ${field('caption','Write a caption',P.caption,300)}${field('tags','Hashtags, for example comedy funny',P.tags)}${field('place','Add location (optional)',P.place,60)}
     <input id="sttag" placeholder="Tag people: type a name" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:0;background:#222;color:#fff;margin:3px 0"><div id="stfound"></div><div id="sttags"></div>
-    ${slider('cover','Cover picture',0,total(P),P.cover<0?total(P)/2:P.cover,.1)}
+    <div style="font-weight:700;font-size:13px;margin:10px 0 2px">Thumbnail</div>
+    ${slider('cover','Pick a moment',0,total(P),P.cover<0?total(P)/2:P.cover,.1)}
+    ${field('ctitle','Title on thumbnail (optional)',P.ctitle,40)}
+    <div style="display:flex;gap:8px;margin:4px 0 8px"><label class="btn ghost" style="flex:1;text-align:center;cursor:pointer">Use my own photo<input type="file" id="stcover" accept="image/*" hidden></label><button class="btn ghost" data-s="coverframe" style="flex:1">Use video frame</button></div>
     <select data-k="vis" style="width:100%;padding:10px;border-radius:10px;background:#222;color:#fff;border:0;margin:3px 0"><option value="Public" ${P.vis==='Public'?'selected':''}>Everyone can see</option><option value="Followers" ${P.vis==='Followers'?'selected':''}>Only followers</option></select>
+    <select data-k="dl" style="width:100%;padding:10px;border-radius:10px;background:#222;color:#fff;border:0;margin:3px 0"><option value="on" ${P.dl!=='off'?'selected':''}>Download: Allowed</option><option value="off" ${P.dl==='off'?'selected':''}>Download: Not allowed</option></select>
     <select data-k="cm" style="width:100%;padding:10px;border-radius:10px;background:#222;color:#fff;border:0;margin:3px 0"><option value="on" ${P.cm!=='off'?'selected':''}>Comments: On</option><option value="off" ${P.cm==='off'?'selected':''}>Comments: Off</option></select>
     <label style="display:flex;gap:9px;font-size:13px;margin:8px 0;align-items:flex-start"><input type="checkbox" id="stok" style="margin-top:2px"><span>This is my own video and voice. It has no film, TV or song clips. I accept the Copyright policy.</span></label>
     <div style="margin-bottom:8px">${chip('s48',P.story48?'Story stays 48 hours':'Story stays 24 hours',!!P.story48,'id="st48"')}</div>
@@ -4112,6 +4116,7 @@ window.openRecorder=async function(hint){
       const text=[P.caption.trim(),credits,tags,P.place.trim()?'📍 '+P.place.trim():'',P.tagged.map(t=>'@'+t.username).join(' ')].filter(Boolean).join('\n');
       const pid=await VA.createPost({text,file,mediaType:'video',visibility:P.vis,kind});
       if(kind!=='story'&&P.cm==='off'){const u=await VA.sb.from('posts').update({comments_off:true}).eq('id',pid).then(r=>r,e=>({error:e}));if(u.error)toast('Posted, but comments are still on. Run the comments SQL.')}
+      if(kind!=='story'&&P.dl==='off'){const u=await VA.sb.from('posts').update({download_off:true}).eq('id',pid).then(r=>r,e=>({error:e}));if(u.error)toast('Posted, but downloads are still allowed. Run the download SQL.')}
       if(kind==='story'&&P.story48)try{await VA.sb.from('posts').update({expires_at:new Date(Date.now()+1728e5).toISOString()}).eq('id',pid)}catch(e){}
       const libIds=[...new Set(P.tracks.filter(t=>t.lib).map(t=>t.lib))];if(libIds.length)try{await VA.sb.from('audio_uses').insert(libIds.map(id=>({track_id:id,user_id:VA.user.id})))}catch(e){}
       if(cov)try{const url=await VA.upload(cov);await VA.sb.from('posts').update({thumb_url:url}).eq('id',pid)}catch(e){}
@@ -4196,9 +4201,18 @@ window.openRecorder=async function(hint){
     if(ok){P.duet={blob:new Blob(data,{type:(r.mimeType||'video/webm').split(';')[0]}),dur};toast('Second video added')}else P.duet=old;
     T=0;changed();
   }
+  async function paintCover(cv){
+    const x=cv.getContext('2d');x.save();
+    if(P.cimg){try{if(!P._cimg||P._cimg.src!==P.cimg)P._cimg={src:P.cimg,b:await createImageBitmap(P.cimg)};const b=P._cimg.b,k=Math.max(cv.width/b.width,cv.height/b.height);x.drawImage(b,(cv.width-b.width*k)/2,(cv.height-b.height*k)/2,b.width*k,b.height*k)}catch(e){}}
+    const t=(P.ctitle||'').trim();
+    if(t){const fs=Math.round(cv.width*.085);x.font=`800 ${fs}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=fs/5;x.strokeStyle='#000c';x.fillStyle='#fff';
+      const lines=[''];t.split(/\s+/).forEach(w=>{const i=lines.length-1,n=(lines[i]+' '+w).trim();if(x.measureText(n).width>cv.width*.88&&lines[i])lines.push(w);else lines[i]=n});
+      lines.slice(0,3).forEach((l,i)=>{const y=cv.height*.72+i*fs*1.2;x.strokeText(l,cv.width/2,y,cv.width*.92);x.fillText(l,cv.width/2,y,cv.width*.92)})}
+    x.restore();
+  }
   async function makeCover(){
     const cv=document.createElement('canvas'),p=at(P.cover<0?total(P)/2:P.cover),t=P.cover<0?total(P)/2:P.cover;await element(p.c);await needAI();await seek(p.c.el,Math.min(p.src,p.c.end-.04));
-    if(P.duet){await element(P.duet);await seek(P.duet.el,clamp(t,0,P.duet.dur-.05))}sizeCanvas(cv);draw(cv,p.c.el,t,p.o,len(p.c));
+    if(P.duet){await element(P.duet);await seek(P.duet.el,clamp(t,0,P.duet.dur-.05))}sizeCanvas(cv);draw(cv,p.c.el,t,p.o,len(p.c));await paintCover(cv);
     const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.8));return b?new File([b],'cover.jpg',{type:'image/jpeg'}):null;
   }
   let tagQ=0;
@@ -4470,7 +4484,8 @@ window.openRecorder=async function(hint){
     if(e.target.id==='stpos'){pause();T=+val;pos();still();return}
     if(!k)return;pause();
     if(k==='zoom'){stream&&stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:+val}]}).catch(()=>{});return}
-    if(['caption','tags','place','vis','cm'].includes(k)){P[k]=val;autosave();return}
+    if(['caption','tags','place','vis','cm','dl'].includes(k)){P[k]=val;autosave();return}
+    if(k==='ctitle'){P.ctitle=val;autosave();still();return}
     if(k==='cvol'){at(T).c.vol=+val;autosave();return}
     if(k==='freeze'){const p=at(T);p.c.freeze=+val;T=p.o}
     else if(k==='start'||k==='end'){const p=at(T),c=p.c;if(k==='start')c.start=clamp(+val,0,c.end-.3);else c.end=clamp(+val,c.start+.3,c.dur);T=p.o+(k==='end'?Math.max(0,len(c)-.05):0)}
@@ -4479,7 +4494,7 @@ window.openRecorder=async function(hint){
     else if(k==='cover'){P.cover=+val;T=+val}else P[k]=+val;
     autosave();pos();still();
   });
-  box.addEventListener('change',async e=>{if(e.target.dataset.au){audioChange(e.target);return}if(e.target.id==='stphoto'){const files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,10);for(const f of files){if(total(P)+3>60){toast('Time limit reached');break}const c={blob:f,photo:1,freeze:3,dur:3,start:0,end:3,speed:1,motion:'in'};P.clips.push(c);await element(c)}if(files.length){T=Math.max(0,total(P)-2);changed();toast('Photo added')}return}if(e.target.id==='stgal'){const f=e.target.files[0];e.target.value='';if(!f)return;
+  box.addEventListener('change',async e=>{if(e.target.dataset.au){audioChange(e.target);return}if(e.target.id==='stcover'){const f=e.target.files[0];e.target.value='';if(f&&f.type.startsWith('image/')){P.cimg=f;autosave();still();toast('Thumbnail photo set')}return}if(e.target.id==='stphoto'){const files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,10);for(const f of files){if(total(P)+3>60){toast('Time limit reached');break}const c={blob:f,photo:1,freeze:3,dur:3,start:0,end:3,speed:1,motion:'in'};P.clips.push(c);await element(c)}if(files.length){T=Math.max(0,total(P)-2);changed();toast('Photo added')}return}if(e.target.id==='stgal'){const f=e.target.files[0];e.target.value='';if(!f)return;
     if(f.type.startsWith('image/'))return usePhoto(f);
     if(!galVid()){toast('Uploading video from gallery is coming soon. Record it in the app');return}
     const c={blob:f,dur:60,start:0,end:60,speed:1};await element(c);c.dur=c.el.duration||0;if(!c.dur){toast('Could not read this video');return}c.end=Math.min(c.dur,Math.max(1,60-total(P)));P.clips.push(c);kind='video';autosave();editor();return}if(e.target.id==='stbg'){const f=e.target.files[0];if(f&&f.type.startsWith('image/')){P.greenImg=f;await loadBg();changed()}return}const k=e.target.dataset.k;if(k==='start'||k==='end'||k==='orig'||k==='freeze')panel()});
@@ -4536,6 +4551,7 @@ window.openRecorder=async function(hint){
     if(a==='discard'){if(confirm('Delete this video and draft?')){clearTimeout(saveT);drop();close(true)}return}
     if(a==='post'||a==='story'||a==='reel')return publish(a);
     if(a==='chatsend')return publish('chat');
+    if(a==='coverframe'){P.cimg=null;P._cimg=null;autosave();still();return}
     if(a==='publish')return publishScreen();
     if(a==='play')return preview();
     pause();
@@ -4932,9 +4948,9 @@ ${slide('Watch Trending','Post your videos, get likes, and turn comments on or o
   let depth=(history.state&&history.state.vg)||0,skip=false;
   const q=s=>document.querySelector(s),tap=s=>{const b=q(s);if(b){b.click();return true}return false};
   const shown=s=>{const e=q(s);return e&&!e.hidden};
-  const popup=()=>['#vgrights','#pwbox','#recbox','#pedit','#callov','#viewer','#compose'].some(s=>q(s))||shown('#bd')||shown('#ov');
+  const popup=()=>['#vgdl','#vgrights','#pwbox','#recbox','#pedit','#callov','#viewer','#compose'].some(s=>q(s))||shown('#bd')||shown('#ov');
   function closePopup(){
-    if(tap('#vgrights [data-r="0"]')||tap('#pwbox #npx')||tap('#pedit [data-pe="cancel"]'))return;
+    if(tap('#vgdl #vgdlx')||tap('#vgrights [data-r="0"]')||tap('#pwbox #npx')||tap('#pedit [data-pe="cancel"]'))return;
     if(q('#callov')){toast('Use the call buttons to end the call');return}
     if(q('#recbox')){if(q('#recbox #stpct'))toast('Please wait, the video is processing');
       else tap('#recbox [data-s="back"]')||tap('#recbox [data-s="tocam"]')||tap('#recbox [data-s="close"]');return}
@@ -4954,6 +4970,169 @@ ${slide('Watch Trending','Post your videos, get likes, and turn comments on or o
     else{if(S.scr==='home'){toast('Press back again to exit');if(depth>0){const n=depth;depth=0;skip=true;history.go(-n)}}return}
     setTimeout(()=>{if(depth<1&&S.scr!=='splash')push()},60);
   });
+})();
+</script>
+<script>
+/* my videos and photos: real pictures, delete buttons, story viewer */
+(()=>{
+  if(!window.VA||!VA.on)return;
+  const vid=(u,p)=>`<video src="${esc(u)}${p?'':'#t=0.1'}" ${p?`poster="${esc(p)}"`:''} muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;pointer-events:none;display:block"></video>`;
+  const fileOf=u=>{const m=/\/object\/public\/media\/([^?#]+)/.exec(u||'');return m?decodeURIComponent(m[1]):null};
+  /* deleting a post also removes its files */
+  const _del=VA.deletePost;
+  VA.deletePost=async id=>{let f=null;try{f=(await VA.sb.from('posts').select('media_url,thumb_url').eq('id',id).maybeSingle()).data}catch(e){}
+    await _del(id);
+    const paths=f?[fileOf(f.media_url),fileOf(f.thumb_url)].filter(Boolean):[];
+    if(paths.length)try{await VA.sb.storage.from('media').remove(paths)}catch(e){}};
+  const forget=id=>{[posts,reels].forEach(a=>{const i=a.findIndex(x=>x.id==id);if(i>-1)a.splice(i,1)});S._pd={};if(S._xp)delete S._xp[id];delete mine[id]};
+  async function removeMine(id){
+    if(!confirm('Delete this for everyone? This cannot be undone.'))return false;
+    try{await VA.deletePost(id)}catch(e){toast(e.message);return false}
+    forget(id);if(U.me.posts)try{Object.assign(U.me,await VA.counts(S.myId))}catch(e){}
+    closeSheet();toast('Deleted');
+    if(S.scr==='profile')RENDER.profile();else if(S.scr==='reels')RENDER.reels();else if(S.scr==='library')RENDER.library();else if(S.scr==='home')RENDER.home();else if(S.scr==='explore')RENDER.explore();
+    return true}
+  document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-vgdel]');if(!d)return;e.preventDefault();e.stopPropagation();removeMine(d.dataset.vgdel)},true);
+  const badge=id=>`<span role="button" aria-label="Delete" data-vgdel="${id}" style="position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;background:#000b;color:#fff;display:grid;place-items:center;font-size:15px;z-index:3">🗑</span>`;
+  const mark=(tile,id)=>{if(!tile.querySelector('[data-vgdel]')){tile.style.position='relative';tile.insertAdjacentHTML('beforeend',badge(id))}};
+
+  /* profile */
+  const mine={},cache={};
+  async function trendingGrid(root,uid){
+    const real=uid==='me'?S.myId:uid,tabs=root.querySelector('.tabs');if(!tabs||!real||String(real).length<30&&uid!=='me')return;
+    const show=list=>{if(S.scr!=='profile'||S.profTab!=='Trending'||(S.profUid||'me')!==uid)return;const tb=root.querySelector('.tabs');if(!tb)return;
+      let n=tb.nextElementSibling;while(n){const nx=n.nextElementSibling;if(n.classList.contains('grid3')||n.classList.contains('ls'))n.remove();n=nx}
+      const last=tb.nextElementSibling||tb;
+      last.insertAdjacentHTML('afterend',list.length?`<div class="grid3">${list.map(p=>`<button class="tile" data-vgopen="${p.id}" style="aspect-ratio:3/4;position:relative;overflow:hidden">${p.media_type==='video'?vid(p.media_url,p.thumb_url):`<img src="${esc(p.media_url)}" alt="">`}<span class="pc">${ic('play',11,1)}${fmt(p.likes&&p.likes[0]?p.likes[0].count:0)}</span>${uid==='me'?badge(p.id):''}</button>`).join('')}</div>`:'<div class="ls" style="color:var(--muted)">No Trending videos yet.</div>')};
+    const c=cache[real];if(c)show(c.list);if(c&&Date.now()-c.t<15000)return;
+    let r=await VA.sb.from('posts').select('id,media_url,thumb_url,media_type,likes(count)').eq('user_id',real).eq('kind','reel').order('created_at',{ascending:false}).limit(60);
+    if(r.error)r=await VA.sb.from('posts').select('id,media_url,media_type,likes(count)').eq('user_id',real).eq('kind','reel').order('created_at',{ascending:false}).limit(60);
+    if(r.error)return;cache[real]={t:Date.now(),list:r.data||[]};show(cache[real].list)}
+  document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('[data-vgopen]');if(!d||e.target.closest('[data-vgdel]'))return;const id=d.dataset.vgopen;
+    if(reels.some(x=>x.id==id)){S.tmp={reel:id};S.reelTab='fy';go('reels')}else VA.post(id).then(p=>{if(p)postSheet(p)}).catch(x=>toast(x.message))});
+  const _pf=RENDER.profile;
+  RENDER.profile=function(o){_pf.apply(this,arguments);const uid=S.profUid||'me',root=document.getElementById('s-profile');if(!root)return;
+    if(S.profTab==='Trending')trendingGrid(root,uid).catch(()=>{});
+    else if(uid==='me'&&S.profTab==='Posts')root.querySelectorAll('.tile[data-act="xpost"]').forEach(t=>mark(t,t.dataset.id))};
+  const _fg=forget;
+  const clearCache=()=>{for(const k in cache)delete cache[k]};
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-vgdel],[data-act="ptab"],[data-act="tab"]'))clearCache()},true);
+
+  /* one opened post */
+  const _ps=postSheet;
+  postSheet=function(p){_ps.apply(this,arguments);const owner=p.user_id||(p.profiles&&p.profiles.id);if(owner!==S.myId)return;
+    const rep=document.querySelector('#bd [data-act="report"]');if(rep){rep.insertAdjacentHTML('afterend',`<button class="btn" style="background:#dc2626" data-vgdel="${p.id}">🗑 Delete</button>`);rep.remove()}};
+
+  /* Trending player and library */
+  const _rl=RENDER.reels;
+  RENDER.reels=function(){_rl.apply(this,arguments);document.querySelectorAll('#s-reels .reel[data-rid]').forEach(el=>{const r=reels.find(x=>x.id==el.dataset.rid),side=el.querySelector('.rside');
+    if(r&&r.uid==='me'&&side&&!side.querySelector('[data-vgmore]'))side.insertAdjacentHTML('afterbegin',`<button data-vgmore="${r.id}" aria-label="More options"><span style="font-size:28px">⋯</span><span>More</span></button>`);
+    if(r&&r.uid!=='me'&&side&&!side.querySelector('[data-act="report"]'))side.insertAdjacentHTML('afterbegin',`<button data-act="report" data-id="${r.id}" aria-label="Report"><span style="font-size:28px">🚩</span><span>Report</span></button>`)})};
+  RENDER.reels.keep=_rl.keep;
+  const _lb=RENDER.library;
+  RENDER.library=function(){_lb.apply(this,arguments);document.querySelectorAll('#s-library .tile[data-act="openReel"]').forEach(t=>{const r=reels.find(x=>x.id==t.dataset.id);if(!r)return;
+    const img=t.querySelector('img');if(img){if(r.video)img.outerHTML=vid(r.video);else if(r.img)img.src=r.img}mark(t,r.id)})};
+
+  /* stories: show the real photo or video */
+  const _os=openStory;
+  openStory=function(id){
+    const items=S.storyData&&S.storyData[id];if(!items||!items.length){toast('No story to show');return}
+    const u=U[id],me=id==='me';S.stories[id]=1;let i=0;
+    const alive=()=>document.getElementById('vgst');
+    const shut=()=>{clearTimeout(S._st);closeOv();if(S.scr==='home')RENDER.home()};
+    const draw=()=>{clearTimeout(S._st);const it=items[i];
+      const bar=items.map((_,k)=>`<div style="flex:1;height:3px;background:#fff5;border-radius:2px;overflow:hidden"><i style="display:block;height:100%;background:#fff;width:${k<i?100:0}%"></i></div>`).join('');
+      openOv(`<div id="vgst" style="position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center">${it.video?`<video src="${esc(it.url)}" autoplay playsinline style="width:100%;height:100%;object-fit:contain"></video>`:`<img src="${esc(it.url)}" alt="" style="width:100%;height:100%;object-fit:contain">`}</div>
+      <div style="position:absolute;top:0;left:0;right:0;padding:14px 12px;background:linear-gradient(#000a,#0000);z-index:2"><div style="display:flex;gap:4px;margin-bottom:10px">${bar}</div><div style="display:flex;align-items:center;gap:10px;color:#fff">${av(u,34)}<b style="flex:1">${esc(me?'Your story':u.name)}</b>${me?'<button id="vgadd" style="color:#fff;font-weight:700">＋ Add</button><button id="vgrm" aria-label="Delete" style="font-size:20px">🗑</button>':'<button id="vgrep" aria-label="Report" style="font-size:20px">🚩</button>'}<button id="vgx" aria-label="Close" style="color:#fff;font-size:22px">✕</button></div></div>
+      ${me?'':'<form id="vgsrep" style="position:absolute;left:12px;right:12px;bottom:18px;z-index:2;display:flex;gap:8px"><input placeholder="Reply to story" style="flex:1;height:44px;border-radius:22px;border:1px solid #fff9;background:#0007;color:#fff;padding:0 16px"><button class="btn" type="submit">Send</button></form>'}`);
+      const ov=document.getElementById('ov'),fill=ov.querySelectorAll('i')[i],v=ov.querySelector('#vgst video');
+      const next=()=>{if(!alive())return;if(i<items.length-1){i++;draw()}else shut()};
+      const run=sec=>{if(fill){fill.style.transition=`width ${sec}s linear`;requestAnimationFrame(()=>requestAnimationFrame(()=>fill.style.width='100%'))}clearTimeout(S._st);S._st=setTimeout(next,sec*1000+300)};
+      if(v){v.onloadedmetadata=()=>run(isFinite(v.duration)&&v.duration>0?v.duration:15);v.onended=next;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});S._st=setTimeout(next,60000)}else run(5);
+      ov.querySelector('#vgst').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if((e.clientX-r.left)>r.width/2)next();else if(i>0){i--;draw()}else draw()};
+      ov.querySelector('#vgx').onclick=shut;
+      const add=ov.querySelector('#vgadd');if(add)add.onclick=()=>{clearTimeout(S._st);closeOv();S.cam.mode='STORY';go('camera')};
+      const rp=ov.querySelector('#vgrep');if(rp)rp.onclick=()=>{clearTimeout(S._st);closeOv();reportSheet(it.id)};
+      const rm=ov.querySelector('#vgrm');if(rm)rm.onclick=async()=>{clearTimeout(S._st);if(v)v.pause();if(!await removeMine(it.id)){if(alive())draw();return}
+        items.splice(i,1);if(!items.length){delete S.storyData[id];S.stories[id]=0;shut()}else{i=Math.min(i,items.length-1);draw()}};
+      const f=ov.querySelector('#vgsrep');if(f){f.querySelector('input').onfocus=()=>{clearTimeout(S._st);if(fill){fill.style.transition='none'}};
+        f.onsubmit=async e=>{e.preventDefault();e.stopPropagation();const inp=f.querySelector('input'),text=inp.value.trim();if(!text)return;inp.value='';
+          try{const cid=await VA.openDM(id);await VA.send(cid,'Replied to your story: '+text);toast('Reply sent')}catch(x){toast(x.message)}next()}}};
+    draw()};
+  document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('[data-act="story"][data-id="me"]');if(s&&S.storyData&&S.storyData.me&&S.storyData.me.length){e.preventDefault();e.stopPropagation();openStory('me')}},true);
+})();
+</script>
+<script>
+/* download videos with the Vingup Chat mark; the owner can switch it off */
+(()=>{
+  if(!window.VA||!VA.on)return;
+  let busy=false;
+  async function info(id){
+    let r=await VA.sb.from('posts').select('user_id,media_url,media_type,visibility,download_off,profiles!posts_user_id_fkey(username)').eq('id',id).maybeSingle(),sql=true;
+    if(r.error){sql=false;r=await VA.sb.from('posts').select('user_id,media_url,media_type,visibility,profiles!posts_user_id_fkey(username)').eq('id',id).maybeSingle()}
+    if(r.error||!r.data)throw new Error('This video is not available');return{...r.data,sql}}
+  function mark(x,W,H,name,low){
+    const s=Math.max(W,H)/36,left=s*.7,y=low?H-s*3.4:s*1.6;
+    x.save();x.shadowColor='#000b';x.shadowBlur=s*.35;x.textAlign='left';x.textBaseline='middle';
+    const g=x.createLinearGradient(left,y,left+s*1.4,y+s);g.addColorStop(0,'#8b5cf6');g.addColorStop(1,'#d946ef');x.fillStyle=g;
+    x.beginPath();x.moveTo(left,y-s*.6);x.lineTo(left+s*.42,y-s*.6);x.lineTo(left+s*.7,y+s*.2);x.lineTo(left+s*.98,y-s*.6);x.lineTo(left+s*1.4,y-s*.6);x.lineTo(left+s*.9,y+s*.65);x.lineTo(left+s*.5,y+s*.65);x.closePath();x.fill();
+    x.fillStyle='#fff';x.font=`800 ${s}px sans-serif`;x.fillText('Vingup Chat',left+s*1.7,y);
+    if(name){x.font=`600 ${s*.7}px sans-serif`;x.fillText('@'+name,left+s*1.7,y+s)}x.restore()}
+  async function save(id){
+    if(busy)return;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!window.MediaRecorder||!AC||!HTMLCanvasElement.prototype.captureStream){toast('This browser cannot save videos. Try Chrome.');return}
+    busy=true;const ac=new AC();ac.resume().catch(()=>{});
+    let stop=false,url='',rec=null,v=null,raf=0;
+    const o=document.createElement('div');o.id='vgdl';o.style.cssText='position:fixed;inset:0;z-index:10001;background:#000e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center';
+    o.innerHTML='<b id="vgdlt">Getting the video…</b><progress id="vgdlb" max="1" style="width:80%"></progress><p style="font-size:12px;opacity:.8">Keep this screen open until it finishes. It takes as long as the video.</p><button class="btn ghost" id="vgdlx">Cancel</button>';
+    document.body.appendChild(o);o.querySelector('#vgdlx').onclick=()=>{stop=true;end()};
+    let done;const finished=new Promise(k=>done=k);function end(){done()}
+    const hidden=()=>{if(document.hidden){stop=true;toast('Download stopped. Keep the screen open.');end()}};
+    document.addEventListener('visibilitychange',hidden);
+    try{
+      const d=await info(id);if(d.media_type!=='video')throw new Error('This is not a video');
+      if(d.user_id!==S.myId&&(d.download_off||d.visibility!=='Public'))throw new Error('The owner has not allowed downloads');
+      const res=await fetch(d.media_url);if(!res.ok)throw new Error('Could not get the video');
+      url=URL.createObjectURL(await res.blob());if(stop)return;
+      v=document.createElement('video');v.playsInline=true;v.src=url;
+      await new Promise((k,no)=>{v.onloadeddata=k;v.onerror=()=>no(new Error('Could not read the video'))});
+      const sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),W=Math.round(v.videoWidth*sc/2)*2,H=Math.round(v.videoHeight*sc/2)*2;
+      const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),name=d.profiles&&d.profiles.username;
+      const dest=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dest);
+      const stream=cv.captureStream(30);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+      const type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+      const parts=[];rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+      const frame=()=>{x.drawImage(v,0,0,W,H);const dur=v.duration;mark(x,W,H,name,!(isFinite(dur)&&v.currentTime>dur/2));
+        const b=o.querySelector('#vgdlb');if(isFinite(dur)&&dur>0){b.value=v.currentTime/dur;o.querySelector('#vgdlt').textContent='Saving '+Math.round(100*v.currentTime/dur)+'%'}
+        raf=requestAnimationFrame(frame)};
+      v.onended=end;await v.play();frame();rec.start(500);
+      await finished;if(stop)return;
+      await new Promise(k=>{rec.onstop=k;rec.stop()});
+      const out=new Blob(parts,{type:type.split(';')[0]});if(!out.size)throw new Error('Saving failed. Try again.');
+      const a=document.createElement('a'),link=URL.createObjectURL(out);a.href=link;a.download='VingupChat-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(link),60000);
+      toast('Saved to your Downloads')
+    }catch(e){if(!stop)toast(e.message)}
+    finally{busy=false;cancelAnimationFrame(raf);if(v)v.pause();if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop()}ac.close().catch(()=>{});if(url)URL.revokeObjectURL(url);document.removeEventListener('visibilitychange',hidden);o.remove()}}
+  document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('[data-vgmore]');if(!m)return;e.preventDefault();e.stopPropagation();const id=m.dataset.vgmore;
+    sheet(`<h3>Your video</h3><div class="sbody" style="display:grid;gap:10px"><button class="btn ghost" data-vgallow="${id}">Allow or stop downloads by others</button><button class="btn" style="background:#dc2626" data-vgdel="${id}">🗑 Delete video</button></div>`)},true);
+  document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-vgsave],[data-vgallow]');if(!t)return;e.preventDefault();e.stopPropagation();
+    if(t.dataset.vgsave)return save(t.dataset.vgsave);
+    const id=t.dataset.vgallow;try{const d=await info(id);if(!d.sql){toast('Run the download SQL first');return}
+      const r=await VA.sb.from('posts').update({download_off:!d.download_off}).eq('id',id);if(r.error)throw r.error;toast(d.download_off?'Others can now download this':'Others can no longer download this')}catch(x){toast(x.message)}},true);
+
+  const _rl=RENDER.reels;
+  RENDER.reels=function(){_rl.apply(this,arguments);document.querySelectorAll('#s-reels .reel[data-rid]').forEach(el=>{const r=reels.find(x=>x.id==el.dataset.rid),side=el.querySelector('.rside');
+    if(!r||!r.video||!side||side.querySelector('[data-vgsave]'))return;
+    side.insertAdjacentHTML('afterbegin',`<button data-vgsave="${r.id}" aria-label="Download"><span style="font-size:28px">⬇️</span><span>Save</span></button>`)})};
+  RENDER.reels.keep=_rl.keep;
+  const _ps=postSheet;
+  postSheet=function(p){_ps.apply(this,arguments);if(p.media_type!=='video')return;const v=document.querySelector('#bd .sbody video');if(!v)return;
+    const mine=(p.user_id||(p.profiles&&p.profiles.id))===S.myId;
+    v.insertAdjacentHTML('afterend',`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" data-vgsave="${p.id}">⬇ Download</button>${mine?`<button class="btn ghost" data-vgallow="${p.id}">Allow or stop downloads</button>`:''}</div>`)};
+  const _rh=RENDER.home;
+  RENDER.home=function(){_rh.apply(this,arguments);document.querySelectorAll('#s-home article.post[data-pid]').forEach(a=>{const v=a.querySelector('video.pimg');
+    if(v&&a.dataset.pid.length===36&&!a.querySelector('[data-vgsave]'))v.insertAdjacentHTML('afterend',`<button data-vgsave="${a.dataset.pid}" class="btn ghost" style="margin:6px 14px 0;padding:6px 14px;font-size:13px">⬇ Download</button>`)})};
 })();
 </script>
 </body></html>
