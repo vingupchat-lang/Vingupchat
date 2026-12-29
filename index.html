@@ -4680,30 +4680,52 @@ go=function(id,o,push){if(window.closeStudio&&id!=='camera'&&id!==S.scr)window.c
   authBackend=async function(){await _ab.apply(this,arguments);const er=document.querySelector('#s-auth #aerr');
     if(er&&S.mode!=='up'&&/invalid login|wrong|incorrect|credential/i.test(er.textContent))er.textContent='Wrong email or password. Tap "Forgot password?" to reset it.'};
 
-  const card=(i,t,d)=>`<div style="background:var(--card,#1a1230);border-radius:16px;padding:14px;text-align:left"><div style="font-size:26px">${i}</div><b>${t}</b><div style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4">${d}</div></div>`;
-  const faq=(q,a)=>`<details style="background:var(--card,#1a1230);border-radius:12px;padding:12px;text-align:left"><summary style="font-weight:700">${q}</summary><p style="margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5">${a}</p></details>`;
-  const h2=t=>`<h2 style="font:800 21px var(--disp);margin:30px 0 12px">${t}</h2>`;
+  /* welcome pages: swipe through, one feature per screen */
   RENDER.splash=()=>{
-    const cta='<div style="display:grid;gap:10px;margin-top:18px"><button class="btn lg" data-go="up">Create free account →</button><button class="btn lg out" data-go="in">Login</button></div>';
     const el=document.querySelector('#s-splash');
-    el.innerHTML=`<div id="intro" style="padding:46px 20px 40px;text-align:center;max-width:520px;margin:0 auto;background:radial-gradient(90% 30% at 50% 8%,color-mix(in srgb,var(--accent) 40%,transparent),transparent 70%)">
-    <div style="display:flex;justify-content:center">${logo(84)}</div><h1 style="font:800 34px var(--disp);margin:12px 0 4px">Vingup Chat</h1><div style="font:italic 600 15px var(--font);color:var(--accent2)">Create · Connect · Inspire</div>
-    <p style="color:var(--muted);line-height:1.6;margin:14px 0 0">One place to chat with friends, share your moments and make your own videos.</p>${cta}
-    ${h2('What you can do')}<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-    ${card('💬','Chat','Send messages, photos and documents. Reply, forward and delete.')}
-    ${card('📞','Calls','Voice and video calls with your friends.')}
-    ${card('📸','Posts and stories','Share photos with filters and editing.')}
-    ${card('🎬','Make videos','Record and edit inside the app with your own voice.')}
-    ${card('🎵','Music and sounds','Add in-app tunes, comedy sounds and effects.')}
-    ${card('🔥','Trending','Watch and share creators’ videos.')}</div>
-    ${h2('Start in 3 steps')}<div style="display:grid;gap:10px">${card('1️⃣','Create your account','Use your email or Google.')}${card('2️⃣','Set up your profile','Add your photo and bio.')}${card('3️⃣','Connect and create','Follow people, chat and post.')}</div>
-    ${h2('Safety and privacy')}<div style="display:grid;gap:10px">${card('🛡️','You are in control','Block or report users and choose who can see your posts and online status.')}${card('©️','Original content','Post only your own work. Copied songs and film clips are not allowed.')}</div>
-    ${h2('Questions')}<div style="display:grid;gap:8px">
-    ${faq('Is Vingup Chat free?','Yes. Creating an account and using the features above is free.')}
-    ${faq('Who can join?','People who are 18 or older.')}
-    ${faq('Can I upload videos from my gallery?','Gallery photos are allowed. Create your videos with the Vingup camera. Gallery video upload may be opened later.')}
-    ${faq('I forgot my password','On the Login screen, tap “Forgot password?”.')}</div>${cta}
-    <div style="margin-top:24px;font-size:12px;color:var(--muted)"><button data-act="legalDoc" data-id="terms" style="color:var(--muted)">Terms</button> · <button data-act="legalDoc" data-id="privacy" style="color:var(--muted)">Privacy</button> · <button data-act="legalDoc" data-id="guidelines" style="color:var(--muted)">Guidelines</button> · <button data-act="legalDoc" data-id="contact" style="color:var(--muted)">Contact</button></div></div>`;
+    const ph=h=>`<div class="vgph"><div class="vgsc">${h}</div></div>`;
+    const bub=(t,me)=>`<div class="vgb${me?' me':''}">${t}</div>`;
+    const chip=(t,on)=>`<span class="vgc${on?' on':''}">${t}</span>`;
+    const tile=(e,a,b)=>`<div class="vgt" style="background:linear-gradient(150deg,${a},${b})">${e}</div>`;
+    const feat=(i,t)=>`<div class="vgf"><span>${i}</span>${t}</div>`;
+    const slide=(t,d,pic)=>`<section class="vgs"><h2>${t}</h2><p>${d}</p><div class="vgpic">${pic}</div></section>`;
+    el.innerHTML=`<style>
+#intro{height:100%;display:flex;flex-direction:column;background:radial-gradient(90% 45% at 50% 0,color-mix(in srgb,var(--accent) 42%,transparent),transparent 70%),var(--bg);text-align:center}
+#vgtrack{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;position:relative}
+#vgtrack::-webkit-scrollbar{display:none}
+.vgs{height:100%;min-height:440px;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;padding:26px 28px 8px}
+.vgs h1{font:800 30px var(--disp);margin:8px 0 2px}.vgs h2{font:800 25px var(--disp);margin:0}
+.vgs p{color:var(--muted);font-size:14px;line-height:1.5;margin:8px 0 14px;max-width:320px}
+.vgpic{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
+.vgph{height:100%;max-height:390px;aspect-ratio:10/18;box-sizing:border-box;border:6px solid #2b1f4d;border-radius:28px;background:#0c0618;color:#fff;overflow:hidden;box-shadow:0 18px 50px color-mix(in srgb,var(--accent) 45%,transparent)}
+.vgsc{height:100%;display:flex;flex-direction:column;gap:7px;padding:10px 9px;box-sizing:border-box;text-align:left;font-size:11.5px}
+.vgbar{display:flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px}
+.vgav{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ec4899);flex:none}
+.vgb{align-self:flex-start;background:#241a3d;padding:7px 10px;border-radius:13px;max-width:82%}
+.vgb.me{align-self:flex-end;background:linear-gradient(90deg,#7c3aed,#c026d3)}
+.vgt{flex:1;min-height:0;border-radius:13px;display:grid;place-items:center;font-size:34px}
+.vgc{background:#ffffff26;border-radius:12px;padding:3px 9px;font-size:10.5px}.vgc.on{background:#7c3aed}
+.vgf{display:flex;gap:10px;align-items:center;background:var(--card,#1a1230);color:var(--text,#fff);border-radius:14px;padding:11px 13px;font-size:13px;text-align:left;width:100%;max-width:340px;box-sizing:border-box}.vgf span{font-size:20px}
+#vgdots{display:flex;justify-content:center;gap:6px;padding:8px}
+#vgdots i{width:7px;height:7px;border-radius:4px;background:var(--muted);opacity:.4;transition:.25s}#vgdots i.on{width:22px;opacity:1;background:var(--accent)}
+.vghint{font-size:12px;color:var(--accent2);font-weight:700;margin:6px 0 2px;animation:vgup 1.4s ease-in-out infinite}
+@keyframes vgup{50%{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.vghint{animation:none}}
+</style>
+<div id="intro"><div id="vgtrack">
+<section class="vgs">${logo(62)}<h1>Vingup Chat</h1><div style="font:italic 600 14px var(--font);color:var(--accent2)">Create · Connect · Inspire</div><p>Chat with friends, share moments and make your own videos.</p>
+<div class="vgpic">${ph(`<div class="vgbar">${logo(18)} Vingup Chat</div><div style="display:flex;gap:7px">${'<span class="vgav" style="width:30px;height:30px;border:2px solid #c026d3"></span>'.repeat(4)}</div><div class="vgbar"><span class="vgav"></span>Your friend</div>${tile('🌄','#f97316','#7c3aed')}<div style="font-size:14px">♡ 💬 ↗</div><div>Evening walk ✨</div>`)}</div><div class="vghint">↑ Swipe up to see more</div></section>
+${slide('Chat your way','Messages, photos, videos, view once and more.',ph(`<div class="vgbar"><span class="vgav"></span>Friend <span style="margin-left:auto">🔥5 · 📞 · 🎥</span></div>${bub('Hi! Free this evening?')}${bub('Yes 😄 Call at 7?',1)}<div style="width:70%;height:30%;display:flex;flex-direction:column">${tile('📸','#0ea5e9','#6366f1')}</div>${bub('Lovely photo! 😍',1)}${bub('See you soon 👋')}<div style="margin-top:auto;background:#241a3d;border-radius:18px;padding:8px 11px;color:#a99bc7">Message…</div>`))}
+${slide('Make your own videos','Record inside the app. Add filters, text, stickers and sounds.',ph(`<div style="flex:1;min-height:0;border-radius:16px;background:linear-gradient(160deg,#1e3a8a,#be185d);position:relative;display:grid;place-items:center;font-size:52px">🕺<span style="position:absolute;top:14%;font:800 15px var(--disp)">Weekend vibes!</span><span style="position:absolute;right:8px;top:30%;font-size:17px;line-height:2;text-align:center">🔄<br>⚡<br>⏱️<br>✨</span></div><div style="display:flex;gap:5px;justify-content:center">${chip('Warm',1)}${chip('Retro')}${chip('B&W')}</div><div style="display:flex;justify-content:center"><span style="width:38px;height:38px;border-radius:50%;background:#ef4444;border:4px solid #fff"></span></div>`))}
+${slide('Watch Trending','Post your videos, get likes, and turn comments on or off.',ph(`<div style="flex:1;border-radius:16px;background:linear-gradient(170deg,#065f46,#312e81 70%);position:relative;display:grid;place-items:center;font-size:54px">🎤<span style="position:absolute;right:9px;bottom:14%;font-size:20px;line-height:2.1;text-align:center">❤️<br>💬<br>↗️<br>🔖</span><span style="position:absolute;left:10px;bottom:12px;font-size:11.5px;text-align:left"><b>@creator</b><br>My comedy time 😂</span></div>`))}
+<section class="vgs" style="height:auto;min-height:100%;padding-bottom:20px"><h2>Join in 3 steps</h2><p>Free to join, for people 18 and older.</p>
+<div style="display:grid;gap:9px;width:100%;justify-items:center">${feat('1️⃣','Create your account with email or Google')}${feat('2️⃣','Add your photo and bio')}${feat('3️⃣','Follow friends, chat and post')}${feat('🛡️','Block, report and choose who sees your posts')}${feat('©️','Post only your own work. No copied songs or film clips.')}</div>
+<p style="margin-top:16px">Gallery photos are allowed. Videos are made with the Vingup camera.</p>
+<div style="margin-top:auto;font-size:12px;color:var(--muted)"><button data-act="legalDoc" data-id="terms" style="color:var(--muted)">Terms</button> · <button data-act="legalDoc" data-id="privacy" style="color:var(--muted)">Privacy</button> · <button data-act="legalDoc" data-id="guidelines" style="color:var(--muted)">Guidelines</button></div></section>
+</div><div id="vgdots">${'<i></i>'.repeat(5)}</div>
+<div style="display:flex;gap:10px;padding:0 18px 16px"><button class="btn lg" data-go="up" style="flex:2">Create free account</button><button class="btn lg out" data-go="in" style="flex:1">Login</button></div></div>`;
+    const tr=el.querySelector('#vgtrack'),dots=[...el.querySelectorAll('#vgdots i')],all=[...tr.querySelectorAll('.vgs')];
+    const mark=()=>{const y=tr.scrollTop+tr.clientHeight/2;let n=0;all.forEach((s,i)=>{if(s.offsetTop<=y)n=i});dots.forEach((d,i)=>d.classList.toggle('on',i===n))};
+    tr.addEventListener('scroll',mark,{passive:true});mark();
     el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.go;go('auth')})};
   if(S.scr==='splash')RENDER.splash();
 })();
@@ -4869,6 +4891,69 @@ go=function(id,o,push){if(window.closeStudio&&id!=='camera'&&id!==S.scr)window.c
       list.parentNode.insertBefore(b,list)
     },()=>{})
   };
+})();
+</script>
+<script>
+/* startup: show "Signing you in" for saved logins, not the intro */
+(()=>{
+  if(!window.VA||!VA.on)return;
+  let stored=false;try{stored=Object.keys(localStorage).some(k=>/^sb-.+-auth-token/.test(k))}catch(e){}
+  const back=/access_token=/.test(window.VG_HASH||'')||/[?&]code=/.test(location.search);
+  const _ab=authBackend;
+  authBackend=async function(){const b=document.querySelector('#authf button[type="submit"]'),t=b&&b.textContent;
+    if(b){if(b.disabled)return;b.disabled=true;b.textContent='Please wait…'}
+    try{await _ab.apply(this,arguments)}finally{if(b&&b.isConnected){b.disabled=false;b.textContent=t}}};
+  if(!stored&&!back)return;
+  let started=false,done=false;
+  const _hy=hydrate;hydrate=function(){started=true;return _hy.apply(this,arguments)};
+  const intro=RENDER.splash,el=()=>document.querySelector('#s-splash');
+  const box=h=>{el().innerHTML=`<div id="vgload" style="min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center">${logo(84)}<h1 style="font:800 30px var(--disp);margin:0">Vingup Chat</h1>${h}</div>`};
+  const stop=()=>{done=true;clearInterval(iv);RENDER.splash=intro};
+  const showIntro=()=>{stop();if(S.scr==='splash')intro()};
+  RENDER.splash=()=>box('<p style="color:var(--muted)">Signing you in…</p>');
+  if(S.scr==='splash')RENDER.splash();
+  const t0=Date.now();let busy=false;
+  const iv=setInterval(async()=>{
+    if(S.scr!=='splash')return stop();
+    const age=Date.now()-t0;
+    if(age>15000){done=true;clearInterval(iv);box('<p style="color:var(--muted)">This is taking too long. Check your internet.</p><button class="btn lg" id="vgretry">Try again</button><button class="btn ghost" id="vgintro">Go to login</button>');
+      el().querySelector('#vgretry').onclick=()=>location.reload();el().querySelector('#vgintro').onclick=showIntro;return}
+    if(busy||done||age<1200)return;busy=true;
+    try{const{data}=await VA.sb.auth.getSession();
+      if(!data.session){if(age>2500)showIntro()}
+      else if(!started&&age>3500&&VA.me){await hydrate();if(S.scr==='splash'){S.hist=[];go('home',{replace:1})}}
+    }catch(e){}
+    busy=false},300);
+})();
+</script>
+<script>
+/* phone back button: close the popup or go to the previous screen; press twice on Home to exit */
+(()=>{
+  let depth=(history.state&&history.state.vg)||0,skip=false;
+  const q=s=>document.querySelector(s),tap=s=>{const b=q(s);if(b){b.click();return true}return false};
+  const shown=s=>{const e=q(s);return e&&!e.hidden};
+  const popup=()=>['#vgrights','#pwbox','#recbox','#pedit','#callov','#viewer','#compose'].some(s=>q(s))||shown('#bd')||shown('#ov');
+  function closePopup(){
+    if(tap('#vgrights [data-r="0"]')||tap('#pwbox #npx')||tap('#pedit [data-pe="cancel"]'))return;
+    if(q('#callov')){toast('Use the call buttons to end the call');return}
+    if(q('#recbox')){if(q('#recbox #stpct'))toast('Please wait, the video is processing');
+      else tap('#recbox [data-s="back"]')||tap('#recbox [data-s="tocam"]')||tap('#recbox [data-s="close"]');return}
+    if(tap('#viewer [data-mx="viewClose"]')||tap('#compose [data-mx="compCancel"]'))return;
+    if(shown('#bd'))closeSheet();else if(shown('#ov'))closeOv();
+  }
+  const atRoot=()=>S.scr==='home'||S.scr==='splash';
+  const need=()=>S.scr==='splash'&&!popup()?0:1+Math.min(S.hist.length,8)+(popup()?1:0);
+  const push=()=>{depth++;history.pushState({vg:depth},'')};
+  document.addEventListener('click',e=>{if(!e.isTrusted)return;setTimeout(()=>{while(depth<need())push()},60)},true);
+  window.addEventListener('popstate',e=>{
+    depth=(e.state&&e.state.vg)||0;
+    if(skip){skip=false;return}
+    if(popup())closePopup();
+    else if(S.scr==='auth')go('splash',{},false);
+    else if(!atRoot()){if(!tap('#s-'+S.scr+' [data-act="back"]')){if(S.hist.length)window.back();else go('home',{},false)}}
+    else{if(S.scr==='home'){toast('Press back again to exit');if(depth>0){const n=depth;depth=0;skip=true;history.go(-n)}}return}
+    setTimeout(()=>{if(depth<1&&S.scr!=='splash')push()},60);
+  });
 })();
 </script>
 </body></html>
