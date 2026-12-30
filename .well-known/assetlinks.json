@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.vingupchat.app",
-    "sha256_cert_fingerprints": ["3D:1B:A2:35:F6:D3:AF:3F:1C:DD:0D:26:FD:77:3A:BE:8B:16:41:1B:C9:5B:E3:03:AF:23:75:7A:07:44:35:F4"]
+    "sha256_cert_fingerprints": [
+      "1B:F7:0B:2D:EF:99:BE:43:8B:75:1C:FD:B8:F4:F8:7C:A7:6B:7F:57:77:C8:C5:EC:A0:7B:29:0B:C2:C7:7B:AF",
+      "3D:1B:A2:35:F6:D3:AF:3F:1C:DD:0D:26:FD:77:3A:BE:8B:16:41:1B:C9:5B:E3:03:AF:23:75:7A:07:44:35:F4"
+    ]
   }
 }]
