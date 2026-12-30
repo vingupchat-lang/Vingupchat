@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.vingupchat.app",
+    "sha256_cert_fingerprints": ["3D:1B:A2:35:F6:D3:AF:3F:1C:DD:0D:26:FD:77:3A:BE:8B:16:41:1B:C9:5B:E3:03:AF:23:75:7A:07:44:35:F4"]
+  }
+}]
