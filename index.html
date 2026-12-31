@@ -488,13 +488,13 @@ function trendingCover(){
 function watchClips(){
   const box=$('#reelbox');if(!box||!window.IntersectionObserver)return;if(window._reo)window._reo.disconnect();
   window._reo=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector('video.bg');if(!v)return;
-    if(e.isIntersecting&&e.intersectionRatio>=.6){v.muted=!S.reelSound;const pr=v.play();if(pr)pr.catch(()=>{});
+    if(e.isIntersecting&&e.intersectionRatio>=.6){v.muted=false;const pr=v.play();if(pr)pr.catch(()=>{v.muted=true;v.play().catch(()=>{})});
       let n=e.target.nextElementSibling,k=0;while(n&&k<2){const nv=n.querySelector('video.bg');if(nv&&nv.preload!=='auto')nv.preload='auto';n=n.nextElementSibling;k++}}
     else v.pause()}),{threshold:[.6]});
   box.querySelectorAll('.reel').forEach(r=>window._reo.observe(r));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('.reel video.bg').forEach(v=>v.pause())});
-const reelHTML=r=>{const u=U[r.uid],nm=u.id==='priya'?'DreamGirl_99':u.name;return `<div class="reel" data-rid="${r.id}">${r.video?`<video class="bg" src="${esc(r.video)}" loop muted playsinline preload="none" data-act="rdbl" data-id="${r.id}"></video><button data-act="rmute" aria-label="Sound" style="position:absolute;top:92px;right:14px;z-index:4;font-size:19px;background:#0007;border-radius:50%;width:40px;height:40px">${S.reelSound?'🔊':'🔇'}</button>`:`<img class="bg" src="${portrait(r.h,r.id%2)}" alt="" data-act="rdbl" data-id="${r.id}">`}
+const reelHTML=r=>{const u=U[r.uid],nm=u.id==='priya'?'DreamGirl_99':u.name;return `<div class="reel" data-rid="${r.id}">${r.video?`<video class="bg" src="${esc(r.video)}" loop muted playsinline preload="none" data-act="rdbl" data-id="${r.id}"></video>`:`<img class="bg" src="${portrait(r.h,r.id%2)}" alt="" data-act="rdbl" data-id="${r.id}">`}
 <div class="rside"><button class="${r.liked?'on':''}" data-act="rlike" data-id="${r.id}">${ic('heart',36,r.liked,1.8)}<span>${fmt(r.likes)}</span></button><button data-act="cmts" data-id="${r.id}" data-k="reel">${ic('comment',34,0,1.8)}<span>${fmt(r.cm+r.c.length)}</span></button><button data-act="rshare" data-id="${r.id}">${ic('share',33,0,1.8)}<span>${fmt(r.sh)}</span></button><button class="sv ${r.saved?'on':''}" data-act="rsave" data-id="${r.id}" aria-label="Save">${ic('bookmark',34,r.saved,1.8)}</button><button class="disc" data-act="prof" data-id="${u.id}" aria-label="Profile">${av(u,46)}</button></div>
 <div class="rinfo"><div class="l1"><button class="rav" data-act="prof" data-id="${u.id}">${av(u,48)}</button><b>${esc(nm)}</b>${u.id==='me'?'':`<button class="fol fp ${u.fol?'on':''}" data-act="fol" data-id="${u.id}">${u.fol?t('Following'):fbLabel(u)}</button>`}</div><div class="rcap">${esc(r.cap)}</div><div class="raud">${ic('music',17)}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.au)}</span>${r.mu&&featOn('music')?`<button data-act="playMusicUrl" data-u="${esc(r.mu)}" style="margin-left:8px;color:#fff" aria-label="Play song">▶</button>`:''}</div></div></div>`};
 RENDER.explore=()=>{
@@ -844,8 +844,8 @@ function resetEd(kind,media){S.ed=Object.assign({},S.ed,{fi:S.cam.fi,texts:[],st
 
 /* ---------- sheets ---------- */
 function commentsSheet(kind,id){
-  const o=kind==='post'?posts.find(p=>p.id==id):reels.find(r=>r.id==id);if(BE&&!o._cl){o._cl=1;VA.comments(id).then(r=>{o[kind==='post'?'cm':'c']=r.map(c=>[c.profiles?c.profiles.full_name:'User',c.body,c.id,c.user_id]);commentsSheet(kind,id)}).catch(x=>toast(x.message))}const l=kind==='post'?o.cm:o.c;
-  sheet(`<h3>${l.length+(o.cm&&kind==='reel'?'':0)} comments</h3><div class="sbody" id="cl" style="min-height:120px">${l.map(c=>`<div style="display:flex;gap:10px;margin:10px 0"><span class="av" style="width:32px;height:32px;font-size:13px;--h:${(c[0].charCodeAt(0)*9)%360}">${esc(c[0][0])}</span><div><b style="font-size:13px">${esc(c[0])}</b><div>${esc(c[1])}</div>${c[2]?(c[3]===S.myId?`<button data-act="delComment" data-id="${c[2]}" data-k="${kind}:${id}" style="font-size:11px;color:var(--muted)">Delete</button>`:`<button data-act="reportComment" data-id="${c[2]}" style="font-size:11px;color:var(--muted)">Report</button>`):''}</div></div>`).join('')||'<div class="ls" style="color:var(--muted)">Be the first to comment.</div>'}</div>
+  const o=kind==='post'?posts.find(p=>p.id==id):reels.find(r=>r.id==id);if(BE&&!o._cl){o._cl=1;VA.comments(id).then(r=>{o[kind==='post'?'cm':'c']=r.map(c=>[c.profiles?c.profiles.full_name:'User',c.body,c.id,c.user_id,c.profiles?c.profiles.username:'']);commentsSheet(kind,id)}).catch(x=>toast(x.message))}const l=kind==='post'?o.cm:o.c;
+  sheet(`<h3>${l.length+(o.cm&&kind==='reel'?'':0)} comments</h3><div class="sbody" id="cl" style="min-height:120px">${l.map(c=>`<div style="display:flex;gap:10px;margin:10px 0"><span class="av" style="width:32px;height:32px;font-size:13px;--h:${(c[0].charCodeAt(0)*9)%360}">${esc(c[0][0])}</span><div><b style="font-size:13px">${esc(c[0])}</b><div>${esc(c[1])}</div>${c[4]?`<button type="button" data-reply="${esc(c[4])}" style="font-size:11px;color:var(--muted);margin-right:14px">Reply</button>`:''}${c[2]?(c[3]===S.myId?`<button data-act="delComment" data-id="${c[2]}" data-k="${kind}:${id}" style="font-size:11px;color:var(--muted)">Delete</button>`:`<button data-act="reportComment" data-id="${c[2]}" style="font-size:11px;color:var(--muted)">Report</button>`):''}</div></div>`).join('')||'<div class="ls" style="color:var(--muted)">Be the first to comment.</div>'}</div>
   <form data-cform="${kind}:${id}" style="display:flex;gap:8px;padding:8px 16px"><label class="field" style="flex:1;height:44px;border-radius:22px"><input id="cmi" placeholder="Add a comment…" autocomplete="off"></label><button class="btn" type="submit">Post</button></form>`);
 }
 function shareSheet(title){
@@ -922,7 +922,7 @@ document.addEventListener('click',e=>{
   case 'rtab':S.reelTab=id;RENDER.reels();break;
   case 'rlike':{const r=reels.find(x=>x.id==id);r.liked=r.liked?0:1;r.likes+=r.liked?1:-1;if(BE)VA.toggleLike(id,!!r.liked).catch(x=>toast(x.message));el.classList.toggle('on',!!r.liked);el.querySelector('span').textContent=fmt(r.likes);el.querySelector('svg').setAttribute('fill',r.liked?'currentColor':'none');break}
   case 'rsave':{const r=reels.find(x=>x.id==id);r.saved=r.saved?0:1;if(BE)VA.toggleSave(id,!!r.saved).catch(x=>toast(x.message));el.classList.toggle('on',!!r.saved);el.querySelector('svg').setAttribute('fill',r.saved?'currentColor':'none');toast(r.saved?'Trending video saved':'Removed from saved');break}
-  case 'rdbl':{const now=Date.now();if(now-(reelAct[id]||0)<320){const r=reels.find(x=>x.id==id);if(!r.liked){r.liked=1;r.likes++;RENDER.reels.keep=1;const b=$(`[data-rid="${id}"] [data-act="rlike"]`);b.classList.add('on');b.querySelector('span').textContent=fmt(r.likes);b.querySelector('svg').setAttribute('fill','currentColor')}const h=document.createElement('div');h.className='heartpop';h.innerHTML=ic('heart',110,1);$(`[data-rid="${id}"]`).appendChild(h);setTimeout(()=>h.remove(),800)}reelAct[id]=now;break}
+  case 'rdbl':{const now=Date.now();clearTimeout(window._rtap);if(!(now-(reelAct[id]||0)<320))window._rtap=setTimeout(()=>reelTap(id),330);if(now-(reelAct[id]||0)<320){const r=reels.find(x=>x.id==id);if(!r.liked){r.liked=1;r.likes++;RENDER.reels.keep=1;const b=$(`[data-rid="${id}"] [data-act="rlike"]`);b.classList.add('on');b.querySelector('span').textContent=fmt(r.likes);b.querySelector('svg').setAttribute('fill','currentColor')}const h=document.createElement('div');h.className='heartpop';h.innerHTML=ic('heart',110,1);$(`[data-rid="${id}"]`).appendChild(h);setTimeout(()=>h.remove(),800)}reelAct[id]=now;break}
   case 'openReel':S.tmp={reel:id};S.reelTab='fy';go('reels');break;
   case 'camera':S.cam.mode=id||'STORY';go('camera');break;
   case 'xview':{const x=EXP[id];sheet(`<img src="${SCN[x[0]]}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover"><div style="padding:12px 16px"><b>${esc(x[2])}</b><div style="color:var(--muted);margin:2px 0 8px">#${x[1]} • ${x[3]}K likes</div><div style="display:flex;gap:10px"><button class="btn" data-act="toast" data-id="Liked ❤️">Like</button><button class="btn ghost" data-act="share">Share</button><button class="btn ghost" data-act="toast" data-id="Saved">Save</button></div></div>`);break}
@@ -2312,7 +2312,7 @@ async function dmWith(uid){
 }
 
 async function loadExtras(){
-  const[rr0,st]=await Promise.all([VA.feed('reel'),VA.feed('story')]);const rr=featOn('trending')?rr0:[];reels.length=0;
+  const[rl,st,pv]=await Promise.all([VA.feed('reel'),VA.feed('story'),VA.feed('post',60)]);const rr0=rl.concat(pv.filter(r=>r.row.media_type==='video'&&r.row.visibility==='Public')).sort((a,b)=>new Date(b.row.created_at)-new Date(a.row.created_at));const rr=featOn('trending')?rr0:[];reels.length=0;
   rr.forEach(r=>{const p=r.row,pr=p.profiles;if(!pr)return;putUser(pr);reels.push({id:p.id,uid:pr.id===S.myId?'me':pr.id,cap:p.body||'',au:p.music_tracks?('♪ '+p.music_tracks.title+' · '+p.music_tracks.artist):'Original Audio - '+(pr.full_name||pr.username),mu:p.music_tracks?p.music_tracks.audio_url:'',h:hueOf(p.id),likes:p.likes&&p.likes[0]?p.likes[0].count:0,cm:p.comments&&p.comments[0]?p.comments[0].count:0,sh:0,liked:r.liked?1:0,saved:r.saved?1:0,pub:1,c:[],video:p.media_type==='video'?p.media_url:null,img:p.media_type==='image'?p.media_url:null})});
   const since=Date.now()-864e5;const longStory={};try{const x=await VA.sb.from('posts').select('id,expires_at').eq('kind','story').gt('expires_at',new Date().toISOString());(x.data||[]).forEach(y=>longStory[y.id]=1)}catch(e){}S.storyData={};S.storyIds=[];S.stories={};
   st.filter(r=>(new Date(r.row.created_at)>since||longStory[r.row.id])&&r.row.profiles).reverse().forEach(r=>{const pr=r.row.profiles,k=pr.id===S.myId?'me':pr.id;putUser(pr);
@@ -3695,7 +3695,7 @@ window.openRecorder=async function(hint){
   const chatTo=window.vgChat||null;window.vgChat=null;
   /* hide the browser bars while the studio is open */
   let wentFull=false;const root=document.documentElement;
-  if(!document.fullscreenElement&&root.requestFullscreen&&matchMedia('(pointer:coarse)').matches)try{root.requestFullscreen({navigationUI:'hide'}).then(()=>wentFull=true,()=>{})}catch(e){}
+  /* no browser full screen: Android shows an exit hint over the shutter */
   let kind=featOn('videos')&&window.MediaRecorder&&(hint==='VIDEO'||(S.cam&&S.cam.mode==='TRENDING'&&featOn('trending')))?'video':'photo',mode=hint==='VIDEO'?'STORY':(S.cam&&MODES.includes(S.cam.mode)&&S.cam.mode!=='LIVE'?S.cam.mode:'STORY'),spd=1,pm=false,grid=false,zoom=1,draft=null,pop='';
   let P=fresh(),stream=null,rec=null,parts=[],facing='user',closed=false,busy=false,clock=null,t0=0,acc=0,countT=null,ac=null,job=null,T=0,tab='clips',sel=-1,saveT=null,voRec=null,out=null,screen='';
   const box=document.createElement('div');box.id='recbox';
@@ -5133,6 +5133,49 @@ ${slide('Watch Trending','Post your videos, get likes, and turn comments on or o
   const _rh=RENDER.home;
   RENDER.home=function(){_rh.apply(this,arguments);document.querySelectorAll('#s-home article.post[data-pid]').forEach(a=>{const v=a.querySelector('video.pimg');
     if(v&&a.dataset.pid.length===36&&!a.querySelector('[data-vgsave]'))v.insertAdjacentHTML('afterend',`<button data-vgsave="${a.dataset.pid}" class="btn ghost" style="margin:6px 14px 0;padding:6px 14px;font-size:13px">⬇ Download</button>`)})};
+})();
+</script>
+<style>article.post img.pimg{touch-action:manipulation}</style>
+<script>
+/* double-tap a photo to like, reply to a comment */
+(()=>{let last=0,lid='';
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-reply]');
+  if(r){const i=document.getElementById('cmi');if(i){i.value='@'+r.dataset.reply+' ';i.focus()}return}
+  const img=e.target.closest('article.post .pimg');if(!img)return;
+  const id=img.closest('article.post').dataset.pid,now=Date.now();
+  if(id!==lid||now-last>350){lid=id;last=now;return}
+  last=0;
+  const b=img.closest('article.post').querySelector('[data-act="like"]');if(b&&!b.classList.contains('on'))b.click();
+  const h=document.createElement('div');h.className='heartpop';h.innerHTML=ic('heart',110,1);
+  h.style.cssText='position:fixed;left:'+e.clientX+'px;top:'+e.clientY+'px;z-index:999';document.body.appendChild(h);setTimeout(()=>h.remove(),800);
+});
+})();
+</script>
+<style>
+.reel .rpause{position:absolute;left:50%;top:50%;z-index:6;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:#0008;color:#fff;font-size:32px;display:grid;place-items:center;pointer-events:none}
+.reel .rbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#fff;transform-origin:left;transform:scaleX(0);z-index:6;pointer-events:none;opacity:.85}
+</style>
+<script>
+/* Trending: tap to pause or play, progress line. Home: videos play by themselves while on screen. */
+function reelTap(id){
+  const box=document.querySelector('.reel[data-rid="'+id+'"]'),v=box&&box.querySelector('video.bg');if(!v)return;
+  const old=box.querySelector('.rpause');
+  if(!v.paused&&v.muted){v.muted=false;return}
+  if(v.paused){v.play().catch(()=>{});if(old)old.remove()}
+  else{v.pause();if(!old){const d=document.createElement('div');d.className='rpause';d.textContent='▶';box.appendChild(d)}}
+}
+(()=>{
+document.addEventListener('timeupdate',e=>{const v=e.target;if(!v.matches||!v.matches('.reel video.bg')||!v.duration)return;
+  let b=v.parentNode.querySelector('.rbar');if(!b){b=document.createElement('div');b.className='rbar';v.parentNode.appendChild(b)}
+  b.style.transform='scaleX('+v.currentTime/v.duration+')'},true);
+document.addEventListener('play',e=>{const v=e.target;if(v.matches&&v.matches('.reel video.bg')){const o=v.parentNode.querySelector('.rpause');if(o)o.remove()}},true);
+if(!window.IntersectionObserver)return;
+const seen=new WeakSet(),io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;
+  if(e.intersectionRatio>=.6)v.play().catch(()=>{});else{v.pause();v.muted=true}}),{threshold:[0,.6]});
+const scan=()=>document.querySelectorAll('article.post video.pimg').forEach(v=>{if(seen.has(v))return;seen.add(v);
+  v.controls=false;v.muted=true;v.loop=true;v.playsInline=true;v.addEventListener('click',()=>{v.muted=!v.muted;v.play().catch(()=>{})});io.observe(v)});
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
 })();
 </script>
 </body></html>
