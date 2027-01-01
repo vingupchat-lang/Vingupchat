@@ -2281,7 +2281,10 @@ async function hydrate(){
   S.me=U.me.name;S.email=VA.user.email||'';S.myId=me.id;
   FM=new Set(fmIds);Object.keys(U).forEach(k=>{if(FM.has(k))U[k].fm=1});
   mapRows(rows,new Set(folIds));
+  const early=S.scr==='splash';
+  if(early){if(window.RC)RC.apply();S.hist=[];go('home',{replace:1})}
   await Promise.all([loadChats().catch(()=>{}),loadExtras().catch(()=>{})]);
+  if(early){if(S.scr==='home'&&S.storyIds&&(S.storyIds.length||S.storyData.me))RENDER.home();else if(S.scr==='reels')RENDER.reels();else if(S.scr==='messages')RENDER.messages()}
 }
 let REQS=[];
 async function loadChats(){
@@ -2625,7 +2628,7 @@ async function authBackend(em,pw){
     await hydrate();toast(S.mode==='up'?'Account created. Welcome!':'Logged in');S.hist=[];go('home',{replace:1});
   }catch(x){er.textContent=x.message}
 }
-if(BE){setInterval(()=>{if(VA.user&&!document.hidden)VA.sb.rpc('touch_seen').then(()=>{},()=>{})},300000);VA.init().then(async u=>{if(window.RC)await RC.apply();if(u&&VA.me){await hydrate();S.hist=[];go('home',{replace:1})}}).catch(()=>{})}
+if(BE){setInterval(()=>{if(VA.user&&!document.hidden)VA.sb.rpc('touch_seen').then(()=>{},()=>{})},300000);VA.init().then(async u=>{if(window.RC)await RC.apply();if(u&&VA.me){await hydrate();if(S.scr==='splash'){S.hist=[];go('home',{replace:1})}}}).catch(()=>{})}
 
 applyTheme();go('splash',{},false);
 </script>
